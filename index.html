@@ -940,18 +940,19 @@
       selectedAgentId = agents[0].id;
       saveState();
       renderAllUI();
-      fitWholeOffice();
+      // 첫 화면에서 최대한 많은 비서가 한 번에 보이도록 사무실~카페 구역을 내려다본다
+      fitWholeOffice(384);
       if (!silent) showToast('🎬 데모 AI 비서 5명이 각 공간에서 일을 시작했습니다');
       return true;
     }
 
-    /** 오피스 전체가 한눈에 보이는 시점으로 이동 */
-    function fitWholeOffice() {
+    /** 오피스 전체가 한눈에 보이는 시점으로 이동 (centerX: 화면에 담을 구역의 중심) */
+    function fitWholeOffice(centerX = WORLD_W / 2) {
       const cw = canvas.clientWidth || 1000;
       const fit = Math.max(0.6, Math.min(1, cw / (WORLD_W + 40)));
       camera.zoom = Number(fit.toFixed(2));
       camera.targetZoom = camera.zoom;
-      camera.x = WORLD_W / 2;
+      camera.x = centerX;
       camera.y = WORLD_H / 2;
       camera.targetX = camera.x;
       camera.targetY = camera.y;
