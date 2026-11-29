@@ -1089,6 +1089,8 @@
       }
 
       agents.splice(idx, 1);
+      // 담당 비서가 사라진 업무는 큐에서 함께 정리한다
+      tasks = tasks.filter(t => t.agentId !== agentId);
       if (selectedAgentId === agentId) selectedAgentId = agents[0]?.id || null;
       if (cameraFollowAgentId === agentId) {
         cameraFollowAgentId = selectedAgentId;
