@@ -926,6 +926,7 @@
       selectedAgentId = agents[0].id;
       saveState();
       renderAllUI();
+      fitWholeOffice();
       if (!silent) showToast('🎬 데모 AI 비서 5명이 각 공간에서 일을 시작했습니다');
       return true;
     }
@@ -2721,8 +2722,8 @@
       setSkyTheme(skyTheme);
 
       if (demoStarted) {
-        // 데모 첫 화면은 5명이 모두 보이도록 오피스 전체를 내려다본다
-        fitWholeOffice();
+        // 데모 첫 화면은 5명이 모두 보이도록 오피스 전체를 내려다본다(seedDemoOffice에서 처리)
+        showToast('🎬 데모 AI 5명이 각 공간에서 일하고 있습니다');
       } else if (agents.length > 0) {
         selectedAgentId = agents[0].id;
         cameraFollowAgentId = agents[0].id;
@@ -2736,10 +2737,6 @@
       }
 
       renderAllUI();
-
-      if (demoStarted) {
-        showToast('🎬 데모 AI 5명이 각 공간에서 일하고 있습니다');
-      }
 
       if (pollingUrl) {
         fetchExternalData(false);
