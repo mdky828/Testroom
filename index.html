@@ -65,7 +65,7 @@
     <!-- =====================================================================
          1. TOP HEADER BAR (Branding, Active Counters, Sky Theme Switcher)
          ===================================================================== -->
-    <header class="flex items-center justify-between px-3.5 pt-2.5 pb-2 bg-[#FFFBF4] border-b border-[#E8D8C3] shrink-0 z-20">
+    <header class="flex items-center justify-between px-3.5 pt-1.5 pb-1.5 bg-[#FFFBF4] border-b border-[#E8D8C3] shrink-0 z-20">
       <div class="flex items-center gap-2 min-w-0">
         <div class="w-8 h-8 rounded-xl bg-[#58B970] flex items-center justify-center text-white shadow-xs shrink-0">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
@@ -106,13 +106,13 @@
     <!-- =====================================================================
          2. INTERACTIVE MINI-MAP & ROOM QUICK-JUMP PILLS
          ===================================================================== -->
-    <section class="px-3 py-2 bg-[#F5EAD9] border-b border-[#E3D1B9] shrink-0 z-10">
-      <div class="relative w-full h-[36px] rounded-xl bg-[#EAD6BC] border border-[#D4BC9C] overflow-hidden cursor-pointer shadow-inner"
+    <section class="px-3 py-1.5 bg-[#F5EAD9] border-b border-[#E3D1B9] shrink-0 z-10">
+      <div class="relative w-full h-[30px] rounded-xl bg-[#EAD6BC] border border-[#D4BC9C] overflow-hidden cursor-pointer shadow-inner"
            title="터치하여 원하는 공간으로 즉시 이동">
         <canvas id="miniMapCanvas" class="w-full h-full block"></canvas>
       </div>
 
-      <div class="flex items-center gap-1.5 mt-1.5 overflow-x-auto no-scrollbar" id="roomPills">
+      <div class="flex items-center gap-1.5 mt-1 overflow-x-auto no-scrollbar" id="roomPills">
         <button type="button" data-room="0" onclick="focusRoom(0)"
           class="room-pill shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#FFFBF4] text-[#4A3B2C] border border-[#DFC9AE] active:scale-95 transition">
           💻 오픈형 사무실
@@ -159,7 +159,7 @@
       </div>
     </div>
 
-    <main class="relative w-full h-[38%] min-h-[235px] max-h-[310px] bg-[#E8D5BC] overflow-hidden shrink-0 border-b border-[#D8C2A6]">
+    <main class="relative w-full h-[31%] min-h-[195px] max-h-[245px] bg-[#E8D5BC] overflow-hidden shrink-0 border-b border-[#D8C2A6]">
       <canvas id="officeCanvas"></canvas>
 
       <!-- Bottom Quick Avatar Jump Pills & Quick Add Button -->
