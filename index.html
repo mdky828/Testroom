@@ -761,8 +761,13 @@
         const preferred = room.spots[preferredIndex];
         if (preferred.occupiedBy === null || preferred.occupiedBy === agentId) idx = preferredIndex;
       }
-      if (idx === -1) idx = room.spots.findIndex(s => s.occupiedBy === null || s.occupiedBy === agentId);
       if (idx === -1) {
+        // 빈 자리 채우기: 같은 줄(좌·우)에 몰리면 말풍선이 겹치므로
+        // 앞/뒤 줄을 번갈아 배치한다 (0 → 2 → 1 → 3)
+        const fillOrder = [0, 2, 1, 3].filter(i => i < room.spots.length);
+        idx = fillOrder.find(i => room.spots[i].occupiedBy === null || room.spots[i].occupiedBy === agentId);
+      }
+      if (idx === -1 || idx === undefined) {
         // If all 4 furniture spots are full, share a spot cleanly
         idx = Math.abs(agentId.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0)) % room.spots.length;
       }
