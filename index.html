@@ -687,6 +687,7 @@
             color: a.color,
             accessory: a.accessory,
             roomId: a.roomId,
+            spotIndex: a.spotIndex,
             actionText: a.actionText,
             progress: a.progress
           })),
@@ -720,7 +721,7 @@
 
     function hydrateAgent(raw) {
       const roomId = Math.max(0, Math.min(ROOMS.length - 1, Number(raw.roomId) || 0));
-      const spotIdx = allocateSpot(roomId, raw.id);
+      const spotIdx = allocateSpot(roomId, raw.id, Number.isInteger(raw.spotIndex) ? raw.spotIndex : null);
       const spot = ROOMS[roomId].spots[spotIdx];
       return {
         id: raw.id || `ai_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -752,9 +753,15 @@
       ROOMS.forEach(r => r.spots.forEach(s => { s.occupiedBy = null; }));
     }
 
-    function allocateSpot(roomId, agentId) {
+    function allocateSpot(roomId, agentId, preferredIndex = null) {
       const room = ROOMS[roomId] || ROOMS[0];
-      let idx = room.spots.findIndex(s => s.occupiedBy === null || s.occupiedBy === agentId);
+      let idx = -1;
+      // 원하는 자리(예: 같은 방에서 말풍선이 겹치지 않게)를 먼저 시도
+      if (Number.isInteger(preferredIndex) && preferredIndex >= 0 && preferredIndex < room.spots.length) {
+        const preferred = room.spots[preferredIndex];
+        if (preferred.occupiedBy === null || preferred.occupiedBy === agentId) idx = preferredIndex;
+      }
+      if (idx === -1) idx = room.spots.findIndex(s => s.occupiedBy === null || s.occupiedBy === agentId);
       if (idx === -1) {
         // If all 4 furniture spots are full, share a spot cleanly
         idx = Math.abs(agentId.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0)) % room.spots.length;
@@ -810,6 +817,7 @@
         color: '#58B970',
         accessory: 'sprout',
         roomId: 0,
+        spotIndex: 0,
         actionText: '📊 이번 주 일정과 우선순위 정리 중',
         progress: 40
       },
@@ -821,6 +829,7 @@
         color: '#4A90E2',
         accessory: 'glasses',
         roomId: 0,
+        spotIndex: 2,
         actionText: '🔍 시장 자료 5건 수집 후 요약 중',
         progress: 65
       },
@@ -1349,6 +1358,7 @@
         agents: agents.map(a => ({
           id: a.id, name: a.name, role: a.role, tool: a.tool,
           color: a.color, accessory: a.accessory, roomId: a.roomId,
+          spotIndex: a.spotIndex,
           actionText: a.actionText, progress: a.progress
         })),
         tasks
