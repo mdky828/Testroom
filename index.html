@@ -2269,7 +2269,8 @@
         const followed = agents.find(a => a.id === cameraFollowAgentId);
         if (followed) {
           camera.targetX = followed.x;
-          camera.targetY = followed.y - 10;
+          // 캔버스가 낮아진 만큼 추적 시점을 살짝 아래로 두어 상단 창문이 잘려 보이지 않게 한다
+          camera.targetY = followed.y + 14;
         }
       }
 
