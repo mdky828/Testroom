@@ -1,0 +1,2614 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>My Personal AI Visual Office — 개인형 AI 비서 비주얼 오피스</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans KR & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      background-color: #181512;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      user-select: none;
+    }
+    /* Custom subtle scrollbar for mobile dashboard lists */
+    .custom-scroll::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(166, 138, 100, 0.38);
+      border-radius: 9999px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes livePulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.5; }
+    }
+    .live-dot {
+      animation: livePulse 1.8s infinite ease-in-out;
+    }
+    #officeCanvas {
+      touch-action: none;
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center min-h-[100dvh] w-full bg-[#181512] sm:py-3">
+
+  <!-- Mobile App Container: Full viewport on mobile, centered mobile frame on desktop -->
+  <div id="appShell" class="relative flex flex-col w-full h-[100dvh] sm:h-[852px] sm:max-w-[430px] bg-[#FAF4EB] sm:rounded-[34px] sm:border-[6px] sm:border-[#332C26] sm:shadow-[0_24px_60px_rgba(0,0,0,0.68)] overflow-hidden">
+
+    <!-- =====================================================================
+         1. TOP HEADER BAR (Branding, Active Counters, Sky Theme Switcher)
+         ===================================================================== -->
+    <header class="flex items-center justify-between px-3.5 pt-2.5 pb-2 bg-[#FFFBF4] border-b border-[#E8D8C3] shrink-0 z-20">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-[#58B970] flex items-center justify-center text-white shadow-xs shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+            <path d="M5 14C5 9.5 8 6 12 6C16 6 19 9.5 19 14C19 17.5 16.5 19 12 19C7.5 19 5 17.5 5 14Z" fill="white"/>
+            <circle cx="9.8" cy="12.5" r="1.3" fill="#2B241E"/>
+            <circle cx="14.2" cy="12.5" r="1.3" fill="#2B241E"/>
+            <path d="M12 6C12 4.3 13.3 3 15 3" stroke="white" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="text-[13.5px] font-bold text-[#2D241C] tracking-tight truncate">My AI Visual Office</h1>
+            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[9.5px] font-bold bg-[#E6F6EC] text-[#237A43] shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#2EB85C] live-dot"></span>
+              PERSONAL
+            </span>
+          </div>
+          <p id="headerSubtitle" class="text-[11px] text-[#7A6855] truncate">
+            AI 비서 0명 · 진행 업무 0건
+          </p>
+        </div>
+      </div>
+
+      <!-- Day / Sunset / Night Panoramic Window Toggle -->
+      <div class="flex items-center gap-1 bg-[#F3E6D3] p-1 rounded-xl border border-[#E0CCB2] shrink-0" role="group" aria-label="창밖 시간대 테마">
+        <button type="button" onclick="setSkyTheme('day')" data-sky="day"
+          class="sky-btn w-7 h-7 rounded-lg flex items-center justify-center text-[12px] transition active:scale-90 bg-white shadow-2xs"
+          title="낮 모드">☀️</button>
+        <button type="button" onclick="setSkyTheme('sunset')" data-sky="sunset"
+          class="sky-btn w-7 h-7 rounded-lg flex items-center justify-center text-[12px] transition active:scale-90 opacity-65"
+          title="노을 모드">🌅</button>
+        <button type="button" onclick="setSkyTheme('night')" data-sky="night"
+          class="sky-btn w-7 h-7 rounded-lg flex items-center justify-center text-[12px] transition active:scale-90 opacity-65"
+          title="야간 모드">🌙</button>
+      </div>
+    </header>
+
+    <!-- =====================================================================
+         2. INTERACTIVE MINI-MAP & ROOM QUICK-JUMP PILLS
+         ===================================================================== -->
+    <section class="px-3 py-2 bg-[#F5EAD9] border-b border-[#E3D1B9] shrink-0 z-10">
+      <div class="relative w-full h-[36px] rounded-xl bg-[#EAD6BC] border border-[#D4BC9C] overflow-hidden cursor-pointer shadow-inner"
+           title="터치하여 원하는 공간으로 즉시 이동">
+        <canvas id="miniMapCanvas" class="w-full h-full block"></canvas>
+      </div>
+
+      <div class="flex items-center gap-1.5 mt-1.5 overflow-x-auto no-scrollbar" id="roomPills">
+        <button type="button" data-room="0" onclick="focusRoom(0)"
+          class="room-pill shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#FFFBF4] text-[#4A3B2C] border border-[#DFC9AE] active:scale-95 transition">
+          💻 오픈형 사무실
+        </button>
+        <button type="button" data-room="1" onclick="focusRoom(1)"
+          class="room-pill shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#FFFBF4] text-[#4A3B2C] border border-[#DFC9AE] active:scale-95 transition">
+          🤝 다용도 회의실
+        </button>
+        <button type="button" data-room="2" onclick="focusRoom(2)"
+          class="room-pill shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#FFFBF4] text-[#4A3B2C] border border-[#DFC9AE] active:scale-95 transition">
+          ☕ 셀프카페
+        </button>
+        <button type="button" data-room="3" onclick="focusRoom(3)"
+          class="room-pill shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#FFFBF4] text-[#4A3B2C] border border-[#DFC9AE] active:scale-95 transition">
+          🛋️ 사랑방
+        </button>
+        <button type="button" data-room="4" onclick="focusRoom(4)"
+          class="room-pill shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#FFFBF4] text-[#4A3B2C] border border-[#DFC9AE] active:scale-95 transition">
+          🎮 놀이공간
+        </button>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         3. 2D VISUAL OFFICE CANVAS STAGE
+         ===================================================================== -->
+    <!-- Camera Status & Zoom Control Bar (Separated from canvas so speech bubbles never overlap) -->
+    <div class="flex items-center justify-between px-3 py-1.5 bg-[#EFE2CE] border-b border-[#DEC9AE] shrink-0 z-10">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <div id="cameraBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#2D241C] text-[#FFF8EE] text-[11px] font-medium shadow-2xs truncate">
+          <span id="cameraBadgeDot" class="w-2 h-2 rounded-full bg-[#58B970] shrink-0"></span>
+          <span id="cameraBadgeText" class="truncate">전체 오피스 시점</span>
+        </div>
+        <button id="freeCamBtn" type="button" onclick="setFreeCamera()"
+          class="hidden shrink-0 px-2 py-1 rounded-full bg-white text-[#4A3B2C] text-[10px] font-semibold border border-[#D8C2A6] shadow-2xs active:scale-95">
+          추적 해제
+        </button>
+      </div>
+
+      <div class="flex items-center gap-1 bg-white/95 rounded-xl p-0.5 border border-[#DEC9AE] shadow-2xs shrink-0">
+        <button type="button" onclick="adjustZoom(-0.15)" class="w-6 h-6 flex items-center justify-center rounded-lg text-[#4A3B2C] font-bold text-sm hover:bg-[#F3E5D2] active:scale-90" aria-label="축소">−</button>
+        <span id="zoomLabel" class="text-[10px] font-semibold text-[#5C4938] px-1 min-w-[34px] text-center">100%</span>
+        <button type="button" onclick="adjustZoom(0.15)" class="w-6 h-6 flex items-center justify-center rounded-lg text-[#4A3B2C] font-bold text-sm hover:bg-[#F3E5D2] active:scale-90" aria-label="확대">+</button>
+      </div>
+    </div>
+
+    <main class="relative w-full h-[38%] min-h-[235px] max-h-[310px] bg-[#E8D5BC] overflow-hidden shrink-0 border-b border-[#D8C2A6]">
+      <canvas id="officeCanvas"></canvas>
+
+      <!-- Bottom Quick Avatar Jump Pills & Quick Add Button -->
+      <div class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 pointer-events-none">
+        <div class="flex items-center gap-1 pointer-events-auto bg-[#FFFBF4]/92 backdrop-blur-xs px-2 py-1 rounded-2xl border border-[#DEC9AE] shadow-xs overflow-x-auto no-scrollbar max-w-[74%]" id="canvasAvatarPills">
+          <!-- Populated dynamically -->
+        </div>
+        <button type="button" onclick="openAgentModal()"
+          class="pointer-events-auto shrink-0 px-2.5 py-1.5 rounded-xl bg-[#58B970] hover:bg-[#49A35F] text-white text-[11px] font-bold shadow-xs active:scale-95">
+          + AI 추가
+        </button>
+      </div>
+
+      <!-- Toast Notification Banner -->
+      <div id="toastBanner" class="pointer-events-none absolute top-2.5 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-full bg-[#2B221A]/92 text-[#FFF8EE] text-[11px] font-medium shadow-md opacity-0 transition-opacity duration-200 whitespace-nowrap z-30">
+        알림
+      </div>
+    </main>
+
+    <!-- =====================================================================
+         4. BOTTOM PERSONAL MANAGEMENT DASHBOARD (3 TABS)
+         ===================================================================== -->
+    <section class="flex-1 flex flex-col bg-[#FFFBF4] overflow-hidden min-h-0">
+      <!-- 3 Main Tabs -->
+      <div class="grid grid-cols-3 px-3 pt-2 pb-1.5 bg-[#F8EFE2] border-b border-[#E6D5BE] shrink-0 gap-1.5">
+        <button type="button" id="tabBtn-agents" onclick="switchTab('agents')"
+          class="tab-btn py-2 px-1.5 rounded-xl text-[12px] font-bold bg-[#3D3126] text-[#FFF8EE] shadow-2xs transition-all flex items-center justify-center gap-1">
+          <span>🤖 내 AI 비서</span>
+          <span id="agentTabCount" class="px-1.5 py-0.2 rounded-full bg-white/20 text-[10px]">0</span>
+        </button>
+        <button type="button" id="tabBtn-tasks" onclick="switchTab('tasks')"
+          class="tab-btn py-2 px-1.5 rounded-xl text-[12px] font-semibold bg-white/75 text-[#5C4938] border border-[#E2D0B7] transition-all flex items-center justify-center gap-1">
+          <span>📋 진행 업무</span>
+          <span id="taskTabCount" class="px-1.5 py-0.2 rounded-full bg-[#EAD9C3] text-[#4A3B2C] text-[10px]">0</span>
+        </button>
+        <button type="button" id="tabBtn-sync" onclick="switchTab('sync')"
+          class="tab-btn py-2 px-1.5 rounded-xl text-[12px] font-semibold bg-white/75 text-[#5C4938] border border-[#E2D0B7] transition-all flex items-center justify-center gap-1">
+          <span>🔌 연동·배포설정</span>
+        </button>
+      </div>
+
+      <!-- -------------------------------------------------------------------
+           TAB 1: 내 AI 비서 (Personal AI Roster: Add, Edit, Delete, Follow)
+           ------------------------------------------------------------------- -->
+      <div id="tabPanel-agents" class="flex-1 flex flex-col overflow-hidden">
+        <!-- Search & Action Bar -->
+        <div class="flex items-center gap-1.5 px-3 py-2 bg-[#FAF2E6] border-b border-[#EAD9C3] shrink-0">
+          <div class="relative flex-1">
+            <input id="agentSearchInput" type="text" oninput="renderAgentsTab()"
+              placeholder="내 AI 이름, 역할, 모델/툴 검색..."
+              class="w-full pl-7 pr-2.5 py-1.5 rounded-xl bg-white border border-[#DEC9AE] text-[11.5px] text-[#2D241C] placeholder-[#9E8B76] focus:outline-none" />
+            <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-[#9E8B76]">🔍</span>
+          </div>
+          <button type="button" onclick="openAgentModal()"
+            class="shrink-0 px-3 py-1.5 rounded-xl bg-[#3D3126] text-[#FFF8EE] text-[11.5px] font-bold active:scale-95">
+            + 새 비서
+          </button>
+        </div>
+
+        <!-- Scrollable Agent Cards List -->
+        <div id="agentListContainer" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-2.5">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- -------------------------------------------------------------------
+           TAB 2: 진행 업무 (Ongoing Tasks Queue & Live Corridor Dispatch)
+           ------------------------------------------------------------------- -->
+      <div id="tabPanel-tasks" class="hidden flex-1 flex flex-col overflow-hidden">
+        <!-- Search & Status Filter Bar -->
+        <div class="px-3 py-2 bg-[#FAF2E6] border-b border-[#EAD9C3] space-y-1.5 shrink-0">
+          <div class="flex items-center gap-1.5">
+            <div class="relative flex-1">
+              <input id="taskSearchInput" type="text" oninput="renderTasksTab()"
+                placeholder="진행 업무 제목, 담당 AI, 공간 검색..."
+                class="w-full pl-7 pr-2.5 py-1.5 rounded-xl bg-white border border-[#DEC9AE] text-[11.5px] text-[#2D241C] placeholder-[#9E8B76] focus:outline-none" />
+              <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-[#9E8B76]">🔍</span>
+            </div>
+            <button type="button" onclick="openTaskModal()"
+              class="shrink-0 px-3 py-1.5 rounded-xl bg-[#58B970] text-white text-[11.5px] font-bold active:scale-95">
+              + 업무 등록
+            </button>
+          </div>
+          <!-- Status Filter Chips -->
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <button type="button" onclick="setTaskFilter('all')" data-tfilter="all"
+              class="task-filter-btn px-2.5 py-1 rounded-lg text-[10.5px] font-bold bg-[#4A3B2C] text-white shrink-0">전체</button>
+            <button type="button" onclick="setTaskFilter('active')" data-tfilter="active"
+              class="task-filter-btn px-2.5 py-1 rounded-lg text-[10.5px] font-semibold bg-white text-[#4A3B2C] border border-[#DEC9AE] shrink-0">🔥 진행중</button>
+            <button type="button" onclick="setTaskFilter('pending')" data-tfilter="pending"
+              class="task-filter-btn px-2.5 py-1 rounded-lg text-[10.5px] font-semibold bg-white text-[#4A3B2C] border border-[#DEC9AE] shrink-0">⏳ 대기중</button>
+            <button type="button" onclick="setTaskFilter('done')" data-tfilter="done"
+              class="task-filter-btn px-2.5 py-1 rounded-lg text-[10.5px] font-semibold bg-white text-[#4A3B2C] border border-[#DEC9AE] shrink-0">✅ 완료</button>
+          </div>
+        </div>
+
+        <!-- Scrollable Task Cards List -->
+        <div id="taskListContainer" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-2">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- -------------------------------------------------------------------
+           TAB 3: 연동 · 배포설정 (External JSON Polling, Backup, JS Bridge)
+           ------------------------------------------------------------------- -->
+      <div id="tabPanel-sync" class="hidden flex-1 overflow-y-auto custom-scroll p-3 space-y-3">
+        <!-- 1. External JSON Polling URL Card -->
+        <div class="bg-white rounded-2xl p-3 border border-[#E3D0B6] shadow-2xs space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[12px] font-bold text-[#2D241C]">🌐 외부 JSON 실시간 폴링 연동</span>
+            <span id="pollStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F3E6D3] text-[#6E5B49]">미연결</span>
+          </div>
+          <p class="text-[11px] text-[#7A6855] leading-relaxed">
+            개인 서버(n8n, FastAPI, GitHub Gist 등)의 JSON 주소를 연결하거나 배포 URL 뒤에 <code class="px-1 py-0.5 rounded bg-[#F5EAD9] text-[#4A3B2C]">?dataUrl=주소</code>를 붙여 자동 동기화합니다.
+          </p>
+          <input id="pollingUrlInput" type="url"
+            placeholder="https://example.com/my-ai-office.json"
+            class="w-full px-3 py-2 rounded-xl bg-[#FAF4EB] border border-[#DEC9AE] text-[11.5px] text-[#2D241C] placeholder-[#A4917C] focus:outline-none" />
+          <div class="flex items-center gap-1.5">
+            <select id="pollingIntervalSelect"
+              class="px-2.5 py-2 rounded-xl bg-[#FAF4EB] border border-[#DEC9AE] text-[11.5px] font-semibold text-[#2D241C] focus:outline-none">
+              <option value="0">수동 동기화</option>
+              <option value="5">5초마다 갱신</option>
+              <option value="10" selected>10초마다 갱신</option>
+              <option value="30">30초마다 갱신</option>
+              <option value="60">60초마다 갱신</option>
+            </select>
+            <button type="button" onclick="saveAndStartPolling()"
+              class="flex-1 py-2 px-3 rounded-xl bg-[#3D3126] text-[#FFF8EE] text-[11.5px] font-bold active:scale-95">
+              저장 및 동기화
+            </button>
+            <button type="button" onclick="fetchExternalData(true)"
+              class="py-2 px-2.5 rounded-xl bg-[#F5EAD9] text-[#4A3B2C] text-[11.5px] font-bold border border-[#DEC9AE] active:scale-95"
+              title="즉시 새로고침">🔄</button>
+          </div>
+        </div>
+
+        <!-- 2. JSON Backup Export / Import -->
+        <div class="bg-white rounded-2xl p-3 border border-[#E3D0B6] shadow-2xs space-y-2">
+          <div class="text-[12px] font-bold text-[#2D241C]">💾 개인 오피스 데이터 백업 · 복원</div>
+          <p class="text-[11px] text-[#7A6855]">
+            내 AI 비서 목록과 진행 업무는 브라우저(<code class="text-[#4A3B2C]">localStorage</code>)에 자동 저장됩니다. 기기 이동 시 JSON 파일로 내보내거나 불러오세요.
+          </p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="exportOfficeJSON()"
+              class="py-2 px-3 rounded-xl bg-[#F5EAD9] hover:bg-[#EAD8BE] text-[#3D3126] text-[11.5px] font-bold border border-[#DEC9AE] active:scale-95">
+              📤 JSON 내보내기
+            </button>
+            <label class="py-2 px-3 rounded-xl bg-[#F5EAD9] hover:bg-[#EAD8BE] text-[#3D3126] text-[11.5px] font-bold border border-[#DEC9AE] active:scale-95 text-center cursor-pointer">
+              📥 JSON 불러오기
+              <input type="file" accept=".json,application/json" onchange="importOfficeJSON(event)" class="hidden" />
+            </label>
+          </div>
+          <!-- Reset with inline 2-step confirmation (no confirm() dialog) -->
+          <div class="pt-1 flex items-center justify-between border-t border-[#F3E7D6]">
+            <span class="text-[10.5px] text-[#8C7864]">초기 빈 상태로 되돌리기</span>
+            <button id="resetOfficeBtn" type="button" onclick="handleResetOffice()"
+              class="px-2.5 py-1 rounded-lg bg-[#FEE2E2] text-[#B91C1C] text-[10.5px] font-bold active:scale-95">
+              전체 초기화
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Developer / Automation JS Bridge & Schema -->
+        <div class="bg-[#F6ECDD] rounded-2xl p-3 border border-[#E3D0B6] space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[12px] font-bold text-[#2D241C]">⚡ window.VisualOffice JS 브릿지</span>
+            <button type="button" onclick="copyBridgeSnippet()"
+              class="px-2 py-1 rounded-lg bg-white text-[#3D3126] text-[10.5px] font-bold border border-[#DEC9AE] active:scale-95">
+              📋 연동 포맷 복사
+            </button>
+          </div>
+          <pre id="bridgeSchemaCode" class="p-2.5 rounded-xl bg-[#2B221A] text-[#F8EFE2] text-[10px] font-mono overflow-x-auto leading-relaxed">{
+  "agents": [
+    {
+      "id": "ai_1",
+      "name": "클로드",
+      "role": "코딩·분석",
+      "tool": "Claude 3.7",
+      "color": "#58B970",
+      "roomId": 0,
+      "actionText": "💻 API 설계 중",
+      "progress": 70
+    }
+  ],
+  "tasks": [
+    {
+      "id": "task_1",
+      "title": "주간 리포트 초안 작성",
+      "agentId": "ai_1",
+      "roomId": 0,
+      "status": "active",
+      "progress": 70
+    }
+  ]
+}</pre>
+          <p class="text-[10.5px] text-[#6E5B49]">
+            콘솔이나 임베드 환경에서 <code class="font-mono font-bold">window.VisualOffice.syncState(data)</code> 또는 <code class="font-mono font-bold">window.VisualOffice.moveAgent(id, roomId, text, progress)</code>를 직접 호출할 수 있습니다.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         5. MODAL: ADD / EDIT PERSONAL AI ASSISTANT
+         ===================================================================== -->
+    <div id="agentModal" class="hidden absolute inset-0 z-40 bg-black/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
+      <div class="w-full max-w-[390px] bg-[#FFFBF4] rounded-3xl border border-[#DFC9AE] p-4 shadow-2xl space-y-3 max-h-[90%] overflow-y-auto custom-scroll">
+        <div class="flex items-center justify-between">
+          <h2 id="agentModalTitle" class="text-[14px] font-bold text-[#2D241C]">🤖 새 개인 AI 비서 등록</h2>
+          <button type="button" onclick="closeAgentModal()" class="w-7 h-7 rounded-full bg-[#F3E6D3] text-[#4A3B2C] font-bold text-xs">✕</button>
+        </div>
+
+        <input type="hidden" id="editAgentId" />
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-[#5C4938] mb-1">AI 비서 이름 *</label>
+            <input id="agentNameInput" type="text" maxlength="14" placeholder="예: 클로드, 제미나이"
+              class="w-full px-3 py-2 rounded-xl bg-[#FAF4EB] border border-[#DEC9AE] text-[12px] text-[#2D241C] focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-[#5C4938] mb-1">담당 역할</label>
+            <input id="agentRoleInput" type="text" maxlength="16" placeholder="예: 리서치 · 기획"
+              class="w-full px-3 py-2 rounded-xl bg-[#FAF4EB] border border-[#DEC9AE] text-[12px] text-[#2D241C] focus:outline-none" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-[#5C4938] mb-1">모델 / 사용 툴 태그</label>
+          <input id="agentToolInput" type="text" maxlength="18" placeholder="예: Gemini 3, Claude, GPT-4o, n8n"
+            class="w-full px-3 py-2 rounded-xl bg-[#FAF4EB] border border-[#DEC9AE] text-[12px] text-[#2D241C] focus:outline-none" />
+          <div class="flex flex-wrap gap-1 mt-1.5">
+            <button type="button" onclick="document.getElementById('agentToolInput').value='Gemini 3'" class="px-2 py-0.5 rounded-md bg-[#F5EAD9] text-[10px] font-semibold text-[#5C4938]">Gemini 3</button>
+            <button type="button" onclick="document.getElementById('agentToolInput').value='Claude 3.7'" class="px-2 py-0.5 rounded-md bg-[#F5EAD9] text-[10px] font-semibold text-[#5C4938]">Claude 3.7</button>
+            <button type="button" onclick="document.getElementById('agentToolInput').value='GPT-4o'" class="px-2 py-0.5 rounded-md bg-[#F5EAD9] text-[10px] font-semibold text-[#5C4938]">GPT-4o</button>
+            <button type="button" onclick="document.getElementById('agentToolInput').value='n8n Agent'" class="px-2 py-0.5 rounded-md bg-[#F5EAD9] text-[10px] font-semibold text-[#5C4938]">n8n Agent</button>
+            <button type="button" onclick="document.getElementById('agentToolInput').value='Local LLM'" class="px-2 py-0.5 rounded-md bg-[#F5EAD9] text-[10px] font-semibold text-[#5C4938]">Local LLM</button>
+          </div>
+        </div>
+
+        <!-- Avatar Color & Head Accessory -->
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-[#5C4938] mb-1">아바타 컬러</label>
+            <div id="colorSwatches" class="flex flex-wrap gap-1.5">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-[#5C4938] mb-1">포인트 아이템</label>
+            <select id="agentAccessorySelect" class="w-full px-2.5 py-2 rounded-xl bg-[#FAF4EB] border border-[#DEC9AE] text-[12px] text-[#2D241C] focus:outline-none">
+              <option value="sprout">🌱 새싹</option>
+              <option value="glasses">👓 스마트 안경</option>
+              <option value="visor">🥽 홀로 바이저</option>
+              <option value="star">⭐ 골드 스타</option>
+              <option value="headset">🎧 헤드셋</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-[#5C4938] mb-1">현재 배치 공간</label>
+            <select id="agentRoomSelect" class="w-full px-2.5 py-2 rounded-xl bg-[#FAF4EB] border border-[#DEC9AE] text-[12px] text-[#2D241C] focus:outline-none">
+              <option value="0">💻 오픈형 사무실</option>
+              <option value="1">🤝 다용도 회의실</option>
+              <option value="2">☕ 셀프카페</option>
+              <option value="3">🛋️ 사랑방</option>
+              <option value="4">🎮 놀이공간</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-[#5C4938] mb-1">진행률 (<span id="agentProgVal">30</span>%)</label>
+            <input id="agentProgressInput" type="range" min="0" max="100" value="30"
+              oninput="document.getElementById('agentProgVal').textContent=this.value"
+              class="w-full accent-[#58B970] mt-2" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-[11px] font-bold text-[#5C4938] mb-1">현재 행동 말풍선 텍스트</label>
+          <input id="agentActionInput" type="text" maxlength="28" placeholder="예: 🔍 자료 요약 및 정리 중"
+            class="w-full px-3 py-2 rounded-xl bg-[#FAF4EB] border border-[#DEC9AE] text-[12px] text-[#2D241C] focus:outline-none" />
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" onclick="closeAgentModal()"
+            class="flex-1 py-2.5 rounded-xl bg-[#F3E6D3] text-[#4A3B2C] text-[12px] font-bold">취소</button>
+          <button type="button" onclick="saveAgentForm()"
+            class="flex-1 py-2.5 rounded-xl bg-[#58B970] text-white text-[12px] font-bold shadow-xs">저장하기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         6. MODAL: ADD / EDIT ONGOING TASK (DRIVES AI MOVEMENT & SPEECH BUBBLE)
+         ===================================================================== -->
+    <div id="taskModal" class="hidden absolute inset-0 z-40 bg-black/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-3">
+      <div class="w-full max-w-[390px] bg-[#FFFBF4] rounded-3xl border border-[#DFC9AE] p-4 shadow-2xl space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 id="taskModalTitle" class="text-[14px] font-bold text-[#2D241C]">📋 새 진행 업무 등록</h2>
+          <button type="button" onclick="closeTaskModal()" class="w-7 h-7 rounded-full bg-[#F3E6D3] text-[#4A3B2C] font-bold text-xs">✕</button>
+        </div>
+
+        <input type="hidden" id="editTaskId" />
+
+        <div>
+          <label class="block text-[11px] font-bold text-[#5C4938] mb-1">업무 내용 (담당 AI 말풍선에 표시) *</label>
+          <input id="taskTitleInput" type="text" maxlength="30" placeholder="예: 🔍 쿠팡 주방 신박템 5개 비교 분석"
+            class="w-full px-3 py-2 rounded-xl bg-[#FAF4EB] border border-[#DEC9AE] text-[12px] text-[#2D241C] focus:outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-[#5C4938] mb-1">담당 AI 비서 *</label>
+            <select id="taskAgentSelect" class="w-full px-2.5 py-2 rounded-xl bg-[#FAF4EB] border border-[#DEC9AE] text-[12px] text-[#2D241C] focus:outline-none">
+              <!-- Populated dynamically -->
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-[#5C4938] mb-1">수행 공간 (자동 이동)</label>
+            <select id="taskRoomSelect" class="w-full px-2.5 py-2 rounded-xl bg-[#FAF4EB] border border-[#DEC9AE] text-[12px] text-[#2D241C] focus:outline-none">
+              <option value="0">💻 오픈형 사무실</option>
+              <option value="1">🤝 다용도 회의실</option>
+              <option value="2">☕ 셀프카페</option>
+              <option value="3">🛋️ 사랑방</option>
+              <option value="4">🎮 놀이공간</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-bold text-[#5C4938] mb-1">업무 상태</label>
+            <select id="taskStatusSelect" class="w-full px-2.5 py-2 rounded-xl bg-[#FAF4EB] border border-[#DEC9AE] text-[12px] text-[#2D241C] focus:outline-none">
+              <option value="active">🔥 진행중 (즉시 이동)</option>
+              <option value="pending">⏳ 대기중 (큐 보관)</option>
+              <option value="done">✅ 완료됨</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-[#5C4938] mb-1">진행률 (<span id="taskProgVal">25</span>%)</label>
+            <input id="taskProgressInput" type="range" min="0" max="100" value="25"
+              oninput="document.getElementById('taskProgVal').textContent=this.value"
+              class="w-full accent-[#58B970] mt-2" />
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button type="button" onclick="closeTaskModal()"
+            class="flex-1 py-2.5 rounded-xl bg-[#F3E6D3] text-[#4A3B2C] text-[12px] font-bold">취소</button>
+          <button type="button" onclick="saveTaskForm()"
+            class="flex-1 py-2.5 rounded-xl bg-[#58B970] text-white text-[12px] font-bold shadow-xs">저장 및 적용</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. WORLD CONSTANTS & 5-ROOM TOP-DOWN ARCHITECTURE
+     * ============================================================================
+     */
+    const STORAGE_KEY = 'personal_ai_visual_office_v1';
+    const WORLD_W = 1500;
+    const WORLD_H = 520;
+    const CORRIDOR_Y = 448;
+
+    const AVATAR_COLORS = [
+      '#58B970', '#2B8A6E', '#4A90E2', '#E87A90',
+      '#F59E0B', '#8B5CF6', '#EC4899', '#14B8A6'
+    ];
+
+    const ROOMS = [
+      {
+        id: 0,
+        name: '오픈형 사무실',
+        shortName: '사무실',
+        icon: '💻',
+        x: 16,
+        w: 296,
+        floorColor: '#F5E6D0',
+        accentColor: '#6B9AC4',
+        spots: [
+          { x: 82, y: 194, facing: 'up', occupiedBy: null },
+          { x: 204, y: 194, facing: 'up', occupiedBy: null },
+          { x: 82, y: 332, facing: 'up', occupiedBy: null },
+          { x: 204, y: 332, facing: 'up', occupiedBy: null }
+        ]
+      },
+      {
+        id: 1,
+        name: '다용도 회의실',
+        shortName: '회의실',
+        icon: '🤝',
+        x: 312,
+        w: 296,
+        floorColor: '#EFE0C9',
+        accentColor: '#8B7EC8',
+        spots: [
+          { x: 404, y: 204, facing: 'down', occupiedBy: null },
+          { x: 516, y: 204, facing: 'down', occupiedBy: null },
+          { x: 404, y: 310, facing: 'up', occupiedBy: null },
+          { x: 516, y: 310, facing: 'up', occupiedBy: null }
+        ]
+      },
+      {
+        id: 2,
+        name: '셀프카페',
+        shortName: '카페',
+        icon: '☕',
+        x: 608,
+        w: 296,
+        floorColor: '#EAD5B7',
+        accentColor: '#C88A55',
+        spots: [
+          { x: 686, y: 266, facing: 'right', occupiedBy: null },
+          { x: 774, y: 266, facing: 'left', occupiedBy: null },
+          { x: 686, y: 356, facing: 'right', occupiedBy: null },
+          { x: 774, y: 356, facing: 'left', occupiedBy: null }
+        ]
+      },
+      {
+        id: 3,
+        name: '사랑방',
+        shortName: '사랑방',
+        icon: '🛋️',
+        x: 904,
+        w: 296,
+        floorColor: '#F6E3CE',
+        accentColor: '#D97854',
+        spots: [
+          { x: 1004, y: 205, facing: 'down', occupiedBy: null },
+          { x: 1084, y: 205, facing: 'down', occupiedBy: null },
+          { x: 1134, y: 256, facing: 'left', occupiedBy: null },
+          { x: 1025, y: 298, facing: 'up', occupiedBy: null }
+        ]
+      },
+      {
+        id: 4,
+        name: '놀이공간',
+        shortName: '놀이공간',
+        icon: '🎮',
+        x: 1200,
+        w: 284,
+        floorColor: '#F2E2CC',
+        accentColor: '#D96B9E',
+        spots: [
+          { x: 1292, y: 175, facing: 'up', occupiedBy: null },
+          { x: 1340, y: 268, facing: 'right', occupiedBy: null },
+          { x: 1446, y: 268, facing: 'left', occupiedBy: null },
+          { x: 1296, y: 354, facing: 'right', occupiedBy: null }
+        ]
+      }
+    ];
+
+    /**
+     * ============================================================================
+     * 2. APPLICATION STATE (PERSONAL EDITION)
+     * ============================================================================
+     */
+    let agents = [];
+    let tasks = [];
+    let skyTheme = 'day'; // 'day' | 'sunset' | 'night'
+    let pollingUrl = '';
+    let pollingIntervalSec = 10;
+    let pollingTimerId = null;
+
+    let selectedAgentId = null;
+    let cameraFollowAgentId = null;
+    let currentTab = 'agents';
+    let taskFilter = 'all';
+    let selectedModalColor = AVATAR_COLORS[0];
+    let resetConfirmArmed = false;
+
+    const camera = {
+      x: 460,
+      y: 260,
+      targetX: 460,
+      targetY: 260,
+      zoom: 0.92,
+      targetZoom: 0.92,
+      isDragging: false,
+      dragStartX: 0,
+      dragStartY: 0,
+      camStartX: 0,
+      camStartY: 0,
+      movedDistance: 0
+    };
+
+    const canvas = document.getElementById('officeCanvas');
+    const ctx = canvas.getContext('2d');
+    const miniCanvas = document.getElementById('miniMapCanvas');
+    const miniCtx = miniCanvas.getContext('2d');
+    let lastTimestamp = 0;
+
+    /**
+     * ============================================================================
+     * 3. LOCALSTORAGE PERSISTENCE & COLOR HELPERS
+     * ============================================================================
+     */
+    function darkenHex(hex, amount = 0.32) {
+      const clean = (hex || '#58B970').replace('#', '');
+      const num = parseInt(clean.length === 3 ? clean.split('').map(c => c + c).join('') : clean, 16);
+      const r = Math.max(0, Math.floor(((num >> 16) & 255) * (1 - amount)));
+      const g = Math.max(0, Math.floor(((num >> 8) & 255) * (1 - amount)));
+      const b = Math.max(0, Math.floor((num & 255) * (1 - amount)));
+      return `#${[r, g, b].map(v => v.toString(16).padStart(2, '0')).join('')}`;
+    }
+
+    function saveState() {
+      try {
+        const payload = {
+          skyTheme,
+          pollingUrl,
+          pollingIntervalSec,
+          agents: agents.map(a => ({
+            id: a.id,
+            name: a.name,
+            role: a.role,
+            tool: a.tool,
+            color: a.color,
+            accessory: a.accessory,
+            roomId: a.roomId,
+            actionText: a.actionText,
+            progress: a.progress
+          })),
+          tasks
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (err) {
+        console.warn('localStorage save skipped:', err);
+      }
+      updateHeaderSummary();
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed.skyTheme) skyTheme = parsed.skyTheme;
+        if (typeof parsed.pollingUrl === 'string') pollingUrl = parsed.pollingUrl;
+        if (typeof parsed.pollingIntervalSec === 'number') pollingIntervalSec = parsed.pollingIntervalSec;
+        if (Array.isArray(parsed.agents)) {
+          agents = parsed.agents.map(a => hydrateAgent(a));
+        }
+        if (Array.isArray(parsed.tasks)) {
+          tasks = parsed.tasks;
+        }
+      } catch (err) {
+        console.warn('localStorage load error:', err);
+      }
+    }
+
+    function hydrateAgent(raw) {
+      const roomId = Math.max(0, Math.min(ROOMS.length - 1, Number(raw.roomId) || 0));
+      const spotIdx = allocateSpot(roomId, raw.id);
+      const spot = ROOMS[roomId].spots[spotIdx];
+      return {
+        id: raw.id || `ai_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name: raw.name || '개인 AI',
+        role: raw.role || '맞춤 비서',
+        tool: raw.tool || 'LLM',
+        color: raw.color || '#58B970',
+        darkColor: darkenHex(raw.color || '#58B970'),
+        accessory: raw.accessory || 'sprout',
+        roomId,
+        spotIndex: spotIdx,
+        x: spot.x,
+        y: spot.y,
+        waypoints: [],
+        facing: spot.facing,
+        targetFacing: spot.facing,
+        actionText: raw.actionText || '✨ 대기 및 명령 준비 완료',
+        progress: Math.max(0, Math.min(100, Number(raw.progress) || 0)),
+        speed: 145
+      };
+    }
+
+    /**
+     * ============================================================================
+     * 4. CORRIDOR PATHFINDING & SPOT ALLOCATION
+     * ============================================================================
+     */
+    function clearAllSpots() {
+      ROOMS.forEach(r => r.spots.forEach(s => { s.occupiedBy = null; }));
+    }
+
+    function allocateSpot(roomId, agentId) {
+      const room = ROOMS[roomId] || ROOMS[0];
+      let idx = room.spots.findIndex(s => s.occupiedBy === null || s.occupiedBy === agentId);
+      if (idx === -1) {
+        // If all 4 furniture spots are full, share a spot cleanly
+        idx = Math.abs(agentId.split('').reduce((acc, c) => acc + c.charCodeAt(0), 0)) % room.spots.length;
+      }
+      room.spots[idx].occupiedBy = agentId;
+      return idx;
+    }
+
+    function moveAgentToRoom(agent, targetRoomId, newActionText, newProgress = null) {
+      const safeRoomId = Math.max(0, Math.min(ROOMS.length - 1, Number(targetRoomId) || 0));
+      const oldRoom = ROOMS[agent.roomId];
+      if (oldRoom && oldRoom.spots[agent.spotIndex] && oldRoom.spots[agent.spotIndex].occupiedBy === agent.id) {
+        oldRoom.spots[agent.spotIndex].occupiedBy = null;
+      }
+
+      const nextSpotIdx = allocateSpot(safeRoomId, agent.id);
+      const dest = ROOMS[safeRoomId].spots[nextSpotIdx];
+      const changingRoom = agent.roomId !== safeRoomId;
+
+      agent.roomId = safeRoomId;
+      agent.spotIndex = nextSpotIdx;
+      if (typeof newActionText === 'string' && newActionText.trim()) {
+        agent.actionText = newActionText.trim();
+      }
+      if (newProgress !== null && !Number.isNaN(Number(newProgress))) {
+        agent.progress = Math.max(0, Math.min(100, Number(newProgress)));
+      }
+      agent.targetFacing = dest.facing;
+
+      const pts = [];
+      if (changingRoom) {
+        pts.push({ x: agent.x, y: CORRIDOR_Y });
+        pts.push({ x: dest.x, y: CORRIDOR_Y });
+      }
+      pts.push({ x: dest.x, y: dest.y });
+      agent.waypoints = pts;
+    }
+
+    /**
+     * ============================================================================
+     * 5. PERSONAL AI CRUD & STARTER PACK
+     * ============================================================================
+     */
+    function seedStarterAgents() {
+      if (agents.length > 0) return;
+      const sample1 = hydrateAgent({
+        id: 'ai_starter_1',
+        name: '메인 비서',
+        role: '기획 · 일정조율',
+        tool: 'Gemini 3',
+        color: '#58B970',
+        accessory: 'sprout',
+        roomId: 0,
+        actionText: '📊 오늘의 핵심 할 일 정리 중',
+        progress: 40
+      });
+      const sample2 = hydrateAgent({
+        id: 'ai_starter_2',
+        name: '리서치 봇',
+        role: '자료조사 · 요약',
+        tool: 'Claude 3.7',
+        color: '#4A90E2',
+        accessory: 'glasses',
+        roomId: 0,
+        actionText: '🔍 웹 자료 수집 및 핵심 요약',
+        progress: 65
+      });
+      agents.push(sample1, sample2);
+
+      tasks.push({
+        id: 'task_starter_1',
+        title: '🔍 웹 자료 수집 및 핵심 요약',
+        agentId: sample2.id,
+        roomId: 0,
+        status: 'active',
+        progress: 65
+      });
+
+      saveState();
+      followAgent(sample1.id);
+      renderAllUI();
+      showToast('✨ 개인형 AI 비서 2명이 오피스에 출근했습니다');
+    }
+
+    function openAgentModal(agentId = null) {
+      const modal = document.getElementById('agentModal');
+      const titleEl = document.getElementById('agentModalTitle');
+      const idInput = document.getElementById('editAgentId');
+      const nameInput = document.getElementById('agentNameInput');
+      const roleInput = document.getElementById('agentRoleInput');
+      const toolInput = document.getElementById('agentToolInput');
+      const accSelect = document.getElementById('agentAccessorySelect');
+      const roomSelect = document.getElementById('agentRoomSelect');
+      const progInput = document.getElementById('agentProgressInput');
+      const progVal = document.getElementById('agentProgVal');
+      const actionInput = document.getElementById('agentActionInput');
+
+      if (agentId) {
+        const existing = agents.find(a => a.id === agentId);
+        if (!existing) return;
+        titleEl.textContent = `✏️ ${existing.name} 설정 수정`;
+        idInput.value = existing.id;
+        nameInput.value = existing.name;
+        roleInput.value = existing.role;
+        toolInput.value = existing.tool;
+        selectedModalColor = existing.color;
+        accSelect.value = existing.accessory || 'sprout';
+        roomSelect.value = String(existing.roomId);
+        progInput.value = String(existing.progress);
+        progVal.textContent = String(existing.progress);
+        actionInput.value = existing.actionText;
+      } else {
+        titleEl.textContent = '🤖 새 개인 AI 비서 등록';
+        idInput.value = '';
+        nameInput.value = '';
+        roleInput.value = '';
+        toolInput.value = 'Gemini 3';
+        selectedModalColor = AVATAR_COLORS[agents.length % AVATAR_COLORS.length];
+        accSelect.value = 'sprout';
+        roomSelect.value = '0';
+        progInput.value = '20';
+        progVal.textContent = '20';
+        actionInput.value = '✨ 명령 대기 및 준비 완료';
+      }
+
+      renderColorSwatches();
+      modal.classList.remove('hidden');
+    }
+
+    function closeAgentModal() {
+      document.getElementById('agentModal').classList.add('hidden');
+    }
+
+    function renderColorSwatches() {
+      const wrap = document.getElementById('colorSwatches');
+      wrap.innerHTML = AVATAR_COLORS.map(hex => {
+        const active = hex.toLowerCase() === selectedModalColor.toLowerCase();
+        return `
+          <button type="button" onclick="selectSwatch('${hex}')"
+            class="w-6 h-6 rounded-full border-2 transition ${active ? 'border-[#2D241C] scale-110' : 'border-white'}"
+            style="background:${hex};"></button>
+        `;
+      }).join('');
+    }
+
+    function selectSwatch(hex) {
+      selectedModalColor = hex;
+      renderColorSwatches();
+    }
+
+    function saveAgentForm() {
+      const editId = document.getElementById('editAgentId').value.trim();
+      const name = document.getElementById('agentNameInput').value.trim();
+      if (!name) {
+        showToast('⚠️ AI 비서 이름을 입력해주세요');
+        return;
+      }
+      const role = document.getElementById('agentRoleInput').value.trim() || '개인 비서';
+      const tool = document.getElementById('agentToolInput').value.trim() || 'LLM';
+      const accessory = document.getElementById('agentAccessorySelect').value;
+      const roomId = Number(document.getElementById('agentRoomSelect').value);
+      const progress = Number(document.getElementById('agentProgressInput').value);
+      const actionText = document.getElementById('agentActionInput').value.trim() || '✨ 업무 준비 완료';
+
+      if (editId) {
+        const target = agents.find(a => a.id === editId);
+        if (target) {
+          target.name = name;
+          target.role = role;
+          target.tool = tool;
+          target.color = selectedModalColor;
+          target.darkColor = darkenHex(selectedModalColor);
+          target.accessory = accessory;
+          moveAgentToRoom(target, roomId, actionText, progress);
+          showToast(`✅ ${name} 비서 정보가 업데이트되었습니다`);
+        }
+      } else {
+        const created = hydrateAgent({
+          id: `ai_${Date.now()}`,
+          name,
+          role,
+          tool,
+          color: selectedModalColor,
+          accessory,
+          roomId,
+          actionText,
+          progress
+        });
+        agents.push(created);
+        followAgent(created.id);
+        showToast(`🎉 ${name} 비서가 오피스에 합류했습니다`);
+      }
+
+      saveState();
+      closeAgentModal();
+      renderAllUI();
+    }
+
+    function deleteAgent(agentId) {
+      const idx = agents.findIndex(a => a.id === agentId);
+      if (idx === -1) return;
+      const removed = agents[idx];
+
+      // Release spot
+      const room = ROOMS[removed.roomId];
+      if (room && room.spots[removed.spotIndex] && room.spots[removed.spotIndex].occupiedBy === removed.id) {
+        room.spots[removed.spotIndex].occupiedBy = null;
+      }
+
+      agents.splice(idx, 1);
+      if (selectedAgentId === agentId) selectedAgentId = agents[0]?.id || null;
+      if (cameraFollowAgentId === agentId) {
+        cameraFollowAgentId = selectedAgentId;
+        if (!cameraFollowAgentId) setFreeCamera();
+      }
+
+      saveState();
+      renderAllUI();
+      showToast(`🗑️ ${removed.name} 비서를 삭제했습니다`);
+    }
+
+    /**
+     * ============================================================================
+     * 6. ONGOING TASKS CRUD & AUTOMATIC AI CORRIDOR DISPATCH
+     * ============================================================================
+     */
+    function openTaskModal(taskId = null) {
+      if (agents.length === 0) {
+        showToast('⚠️ 먼저 [내 AI 비서]에서 담당 AI를 1명 이상 등록해주세요');
+        switchTab('agents');
+        openAgentModal();
+        return;
+      }
+
+      const modal = document.getElementById('taskModal');
+      const titleHeader = document.getElementById('taskModalTitle');
+      const idInput = document.getElementById('editTaskId');
+      const titleInput = document.getElementById('taskTitleInput');
+      const agentSelect = document.getElementById('taskAgentSelect');
+      const roomSelect = document.getElementById('taskRoomSelect');
+      const statusSelect = document.getElementById('taskStatusSelect');
+      const progInput = document.getElementById('taskProgressInput');
+      const progVal = document.getElementById('taskProgVal');
+
+      agentSelect.innerHTML = agents.map(a => `<option value="${a.id}">${a.name} (${a.tool})</option>`).join('');
+
+      if (taskId) {
+        const existing = tasks.find(t => t.id === taskId);
+        if (!existing) return;
+        titleHeader.textContent = '✏️ 진행 업무 수정';
+        idInput.value = existing.id;
+        titleInput.value = existing.title;
+        agentSelect.value = existing.agentId;
+        roomSelect.value = String(existing.roomId);
+        statusSelect.value = existing.status;
+        progInput.value = String(existing.progress);
+        progVal.textContent = String(existing.progress);
+      } else {
+        titleHeader.textContent = '📋 새 진행 업무 등록';
+        idInput.value = '';
+        titleInput.value = '';
+        agentSelect.value = selectedAgentId || agents[0].id;
+        roomSelect.value = '0';
+        statusSelect.value = 'active';
+        progInput.value = '20';
+        progVal.textContent = '20';
+      }
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeTaskModal() {
+      document.getElementById('taskModal').classList.add('hidden');
+    }
+
+    function saveTaskForm() {
+      const editId = document.getElementById('editTaskId').value.trim();
+      const title = document.getElementById('taskTitleInput').value.trim();
+      if (!title) {
+        showToast('⚠️ 진행할 업무 내용을 입력해주세요');
+        return;
+      }
+      const agentId = document.getElementById('taskAgentSelect').value;
+      const roomId = Number(document.getElementById('taskRoomSelect').value);
+      const status = document.getElementById('taskStatusSelect').value;
+      const progress = status === 'done' ? 100 : Number(document.getElementById('taskProgressInput').value);
+
+      let taskObj;
+      if (editId) {
+        taskObj = tasks.find(t => t.id === editId);
+        if (taskObj) {
+          taskObj.title = title;
+          taskObj.agentId = agentId;
+          taskObj.roomId = roomId;
+          taskObj.status = status;
+          taskObj.progress = progress;
+        }
+      } else {
+        taskObj = {
+          id: `task_${Date.now()}`,
+          title,
+          agentId,
+          roomId,
+          status,
+          progress
+        };
+        tasks.unshift(taskObj);
+      }
+
+      syncAgentWithTask(taskObj);
+      saveState();
+      closeTaskModal();
+      renderAllUI();
+    }
+
+    function syncAgentWithTask(taskObj) {
+      const assignedAgent = agents.find(a => a.id === taskObj.agentId);
+      if (!assignedAgent) return;
+
+      if (taskObj.status === 'active') {
+        moveAgentToRoom(assignedAgent, taskObj.roomId, taskObj.title, taskObj.progress);
+        followAgent(assignedAgent.id);
+        showToast(`🚀 ${assignedAgent.name} → [${ROOMS[taskObj.roomId].name}] 업무 시작`);
+      } else if (taskObj.status === 'done') {
+        // Check if this agent has another active task; otherwise move to Lounge/Cafe cooldown
+        const nextActive = tasks.find(t => t.agentId === assignedAgent.id && t.status === 'active' && t.id !== taskObj.id);
+        if (nextActive) {
+          moveAgentToRoom(assignedAgent, nextActive.roomId, nextActive.title, nextActive.progress);
+        } else {
+          moveAgentToRoom(assignedAgent, 2, `✅ 완료: ${taskObj.title}`, 100);
+        }
+        showToast(`✅ '${taskObj.title}' 완료 처리됨`);
+      }
+    }
+
+    function cycleTaskStatus(taskId) {
+      const task = tasks.find(t => t.id === taskId);
+      if (!task) return;
+      const order = ['pending', 'active', 'done'];
+      const next = order[(order.indexOf(task.status) + 1) % order.length];
+      task.status = next;
+      if (next === 'done') task.progress = 100;
+      if (next === 'active' && task.progress === 100) task.progress = 20;
+
+      syncAgentWithTask(task);
+      saveState();
+      renderAllUI();
+    }
+
+    function deleteTask(taskId) {
+      tasks = tasks.filter(t => t.id !== taskId);
+      saveState();
+      renderAllUI();
+      showToast('🗑️ 업무 항목을 삭제했습니다');
+    }
+
+    function setTaskFilter(filter) {
+      taskFilter = filter;
+      document.querySelectorAll('.task-filter-btn').forEach(btn => {
+        const active = btn.dataset.tfilter === filter;
+        btn.classList.toggle('bg-[#4A3B2C]', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('font-bold', active);
+        btn.classList.toggle('bg-white', !active);
+        btn.classList.toggle('text-[#4A3B2C]', !active);
+      });
+      renderTasksTab();
+    }
+
+    /**
+     * ============================================================================
+     * 7. EXTERNAL JSON POLLING, BACKUP EXPORT/IMPORT & JS BRIDGE API
+     * ============================================================================
+     */
+    function applyExternalPayload(payload) {
+      if (!payload || typeof payload !== 'object') return;
+
+      if (Array.isArray(payload.agents)) {
+        const nextIds = new Set(payload.agents.map(a => a.id));
+        // Remove agents not present if full sync
+        agents = agents.filter(a => nextIds.has(a.id));
+
+        payload.agents.forEach(incoming => {
+          const existing = agents.find(a => a.id === incoming.id);
+          if (existing) {
+            if (incoming.name) existing.name = incoming.name;
+            if (incoming.role) existing.role = incoming.role;
+            if (incoming.tool) existing.tool = incoming.tool;
+            if (incoming.color) {
+              existing.color = incoming.color;
+              existing.darkColor = darkenHex(incoming.color);
+            }
+            if (incoming.accessory) existing.accessory = incoming.accessory;
+            const targetRoom = incoming.roomId !== undefined ? Number(incoming.roomId) : existing.roomId;
+            moveAgentToRoom(
+              existing,
+              targetRoom,
+              incoming.actionText ?? existing.actionText,
+              incoming.progress ?? existing.progress
+            );
+          } else {
+            agents.push(hydrateAgent(incoming));
+          }
+        });
+      }
+
+      if (Array.isArray(payload.tasks)) {
+        tasks = payload.tasks.map((t, idx) => ({
+          id: t.id || `ext_task_${idx}_${Date.now()}`,
+          title: t.title || '외부 연동 업무',
+          agentId: t.agentId || (agents[0]?.id || ''),
+          roomId: Math.max(0, Math.min(4, Number(t.roomId) || 0)),
+          status: ['active', 'pending', 'done'].includes(t.status) ? t.status : 'active',
+          progress: Math.max(0, Math.min(100, Number(t.progress) || 0))
+        }));
+      }
+
+      if (agents.length > 0 && !selectedAgentId) {
+        selectedAgentId = agents[0].id;
+      }
+
+      saveState();
+      renderAllUI();
+    }
+
+    async function fetchExternalData(manualTrigger = false) {
+      const badge = document.getElementById('pollStatusBadge');
+      if (!pollingUrl) {
+        if (badge) {
+          badge.textContent = '미연결';
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F3E6D3] text-[#6E5B49]';
+        }
+        return;
+      }
+
+      try {
+        const res = await fetch(pollingUrl, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        applyExternalPayload(data);
+
+        if (badge) {
+          badge.textContent = `연결됨 · ${new Date().toTimeString().slice(0, 5)}`;
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#E6F6EC] text-[#237A43]';
+        }
+        if (manualTrigger) showToast('🔄 외부 JSON 상태 동기화 완료');
+      } catch (err) {
+        console.warn('External JSON polling error:', err);
+        if (badge) {
+          badge.textContent = '오류 (CORS/주소)';
+          badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FEE2E2] text-[#B91C1C]';
+        }
+        if (manualTrigger) showToast('⚠️ JSON 불러오기 실패 (URL 또는 CORS 확인)');
+      }
+    }
+
+    function saveAndStartPolling() {
+      pollingUrl = document.getElementById('pollingUrlInput').value.trim();
+      pollingIntervalSec = Number(document.getElementById('pollingIntervalSelect').value);
+      saveState();
+      restartPollingTimer();
+      if (pollingUrl) {
+        fetchExternalData(true);
+      } else {
+        showToast('ℹ️ 폴링 URL이 해제되었습니다');
+      }
+    }
+
+    function restartPollingTimer() {
+      if (pollingTimerId) {
+        clearInterval(pollingTimerId);
+        pollingTimerId = null;
+      }
+      if (pollingUrl && pollingIntervalSec > 0) {
+        pollingTimerId = setInterval(() => fetchExternalData(false), pollingIntervalSec * 1000);
+      }
+    }
+
+    function exportOfficeJSON() {
+      const dataStr = JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        skyTheme,
+        agents: agents.map(a => ({
+          id: a.id, name: a.name, role: a.role, tool: a.tool,
+          color: a.color, accessory: a.accessory, roomId: a.roomId,
+          actionText: a.actionText, progress: a.progress
+        })),
+        tasks
+      }, null, 2);
+
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `my-ai-visual-office-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('📤 오피스 설정 JSON 파일을 다운로드했습니다');
+    }
+
+    function importOfficeJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          clearAllSpots();
+          agents = [];
+          applyExternalPayload(parsed);
+          if (parsed.skyTheme) setSkyTheme(parsed.skyTheme);
+          showToast('📥 JSON 백업 데이터를 성공적으로 복원했습니다');
+        } catch (err) {
+          showToast('⚠️ 올바른 JSON 파일 형식이 아닙니다');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function handleResetOffice() {
+      const btn = document.getElementById('resetOfficeBtn');
+      if (!resetConfirmArmed) {
+        resetConfirmArmed = true;
+        btn.textContent = '정말 초기화할까요? (클릭)';
+        setTimeout(() => {
+          resetConfirmArmed = false;
+          if (btn) btn.textContent = '전체 초기화';
+        }, 3500);
+        return;
+      }
+
+      resetConfirmArmed = false;
+      btn.textContent = '전체 초기화';
+      clearAllSpots();
+      agents = [];
+      tasks = [];
+      selectedAgentId = null;
+      cameraFollowAgentId = null;
+      localStorage.removeItem(STORAGE_KEY);
+      renderAllUI();
+      showToast('🧹 오피스 데이터가 깨끗하게 초기화되었습니다');
+    }
+
+    function copyBridgeSnippet() {
+      const text = document.getElementById('bridgeSchemaCode').textContent;
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('📋 연동 JSON 스키마가 클립보드에 복사되었습니다');
+      } catch (e) {
+        showToast('⚠️ 복사에 실패했습니다');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // Global JavaScript Bridge API for external personal automation scripts
+    window.VisualOffice = {
+      syncState: (payload) => applyExternalPayload(payload),
+      upsertAgent: (agentData) => {
+        const existing = agents.find(a => a.id === agentData.id);
+        if (existing) {
+          Object.assign(existing, {
+            name: agentData.name ?? existing.name,
+            role: agentData.role ?? existing.role,
+            tool: agentData.tool ?? existing.tool,
+            color: agentData.color ?? existing.color,
+            darkColor: darkenHex(agentData.color ?? existing.color),
+            accessory: agentData.accessory ?? existing.accessory
+          });
+          moveAgentToRoom(existing, agentData.roomId ?? existing.roomId, agentData.actionText ?? existing.actionText, agentData.progress ?? existing.progress);
+        } else {
+          agents.push(hydrateAgent(agentData));
+        }
+        saveState();
+        renderAllUI();
+      },
+      moveAgent: (agentId, roomId, actionText, progress = null) => {
+        const target = agents.find(a => a.id === agentId);
+        if (!target) return false;
+        moveAgentToRoom(target, roomId, actionText, progress);
+        saveState();
+        renderAllUI();
+        return true;
+      },
+      upsertTask: (taskData) => {
+        const existing = tasks.find(t => t.id === taskData.id);
+        if (existing) {
+          Object.assign(existing, taskData);
+          syncAgentWithTask(existing);
+        } else {
+          const created = {
+            id: taskData.id || `task_${Date.now()}`,
+            title: taskData.title || '외부 업무',
+            agentId: taskData.agentId || agents[0]?.id,
+            roomId: Number(taskData.roomId) || 0,
+            status: taskData.status || 'active',
+            progress: Number(taskData.progress) || 0
+          };
+          tasks.unshift(created);
+          syncAgentWithTask(created);
+        }
+        saveState();
+        renderAllUI();
+      },
+      getState: () => ({ skyTheme, agents, tasks })
+    };
+
+    /**
+     * ============================================================================
+     * 8. CANVAS RENDERER (DAY/SUNSET/NIGHT WINDOW + 5 COZY ROOMS + AVATARS)
+     * ============================================================================
+     */
+    function setSkyTheme(theme) {
+      skyTheme = theme;
+      document.querySelectorAll('.sky-btn').forEach(btn => {
+        const active = btn.dataset.sky === theme;
+        btn.classList.toggle('bg-white', active);
+        btn.classList.toggle('shadow-2xs', active);
+        btn.classList.toggle('opacity-65', !active);
+      });
+      saveState();
+    }
+
+    function resizeCanvases() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      const rect = canvas.parentElement.getBoundingClientRect();
+      canvas.width = Math.floor(rect.width * dpr);
+      canvas.height = Math.floor(rect.height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const mRect = miniCanvas.parentElement.getBoundingClientRect();
+      miniCanvas.width = Math.floor(mRect.width * dpr);
+      miniCanvas.height = Math.floor(mRect.height * dpr);
+      miniCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function drawRoundedRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.lineTo(x + w - r, y);
+      c.quadraticCurveTo(x + w, y, x + w, y + r);
+      c.lineTo(x + w, y + h - r);
+      c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      c.lineTo(x + r, y + h);
+      c.quadraticCurveTo(x, y + h, x, y + h - r);
+      c.lineTo(x, y + r);
+      c.quadraticCurveTo(x, y, x + r, y);
+      c.closePath();
+    }
+
+    function drawOfficeEnvironment() {
+      ctx.fillStyle = '#DFC8A8';
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      // 1. TOP PANORAMIC CITY WINDOW (Adapts to Day / Sunset / Night)
+      const winX = 16, winY = 12, winW = WORLD_W - 32, winH = 54;
+      const skyGrad = ctx.createLinearGradient(0, winY, 0, winY + winH);
+      if (skyTheme === 'sunset') {
+        skyGrad.addColorStop(0, '#4A5588');
+        skyGrad.addColorStop(0.55, '#E07A5F');
+        skyGrad.addColorStop(1, '#F2CC8F');
+      } else if (skyTheme === 'night') {
+        skyGrad.addColorStop(0, '#141B2D');
+        skyGrad.addColorStop(1, '#263554');
+      } else {
+        skyGrad.addColorStop(0, '#9AD0EC');
+        skyGrad.addColorStop(1, '#D3ECFA');
+      }
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(winX, winY, winW, winH);
+
+      // Sun / Moon / Stars
+      if (skyTheme === 'night') {
+        ctx.fillStyle = '#FFF3B0';
+        ctx.beginPath();
+        ctx.arc(1385, 28, 10, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        [[110, 22], [290, 20], [560, 24], [840, 19], [1140, 22], [1260, 20]].forEach(([sx, sy]) => {
+          ctx.fillRect(sx, sy, 2.5, 2.5);
+        });
+      } else {
+        ctx.fillStyle = skyTheme === 'sunset' ? '#FF9F1C' : '#FFE484';
+        ctx.beginPath();
+        ctx.arc(1385, skyTheme === 'sunset' ? 42 : 30, 13, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // City Skyline Silhouettes
+      const buildings = [
+        [30, 32, 34, 34], [70, 24, 28, 42], [115, 36, 40, 30], [180, 26, 32, 40],
+        [240, 34, 44, 32], [335, 25, 36, 41], [385, 33, 30, 33], [440, 22, 38, 44],
+        [510, 31, 42, 35], [630, 27, 34, 39], [685, 35, 45, 31], [760, 24, 32, 42],
+        [820, 32, 38, 34], [930, 26, 36, 40], [985, 34, 42, 32], [1055, 22, 34, 44],
+        [1120, 31, 40, 35], [1225, 28, 35, 38], [1280, 35, 42, 31], [1345, 25, 30, 41],
+        [1415, 32, 46, 34]
+      ];
+      ctx.fillStyle = skyTheme === 'night' ? '#1B263B' : (skyTheme === 'sunset' ? '#5C4D66' : '#A6C4D6');
+      buildings.forEach(([bx, by, bw, bh]) => {
+        ctx.fillRect(bx, by, bw, bh);
+        if (skyTheme === 'night') {
+          ctx.fillStyle = '#FFE066';
+          ctx.fillRect(bx + 6, by + 6, 4, 4);
+          ctx.fillRect(bx + bw - 10, by + 12, 4, 4);
+          ctx.fillStyle = '#1B263B';
+        }
+      });
+
+      // Soft Clouds (Day & Sunset)
+      if (skyTheme !== 'night') {
+        const clouds = [[155, 24], [470, 22], [730, 25], [1020, 23], [1310, 24]];
+        ctx.fillStyle = skyTheme === 'sunset' ? 'rgba(255, 214, 186, 0.78)' : 'rgba(255, 255, 255, 0.88)';
+        clouds.forEach(([cx, cy]) => {
+          ctx.beginPath();
+          ctx.arc(cx, cy, 8, 0, Math.PI * 2);
+          ctx.arc(cx + 9, cy - 2, 10, 0, Math.PI * 2);
+          ctx.arc(cx + 19, cy, 7, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Window Mullions & Sill
+      ctx.strokeStyle = '#9E8568';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(winX, winY, winW, winH);
+      for (let wx = winX + 74; wx < winX + winW; wx += 74) {
+        ctx.beginPath();
+        ctx.moveTo(wx, winY);
+        ctx.lineTo(wx, winY + winH);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#C9AE8B';
+      ctx.fillRect(winX - 4, winY + winH, winW + 8, 8);
+
+      // 2. ROOM FLOORS & HEADER LABELS
+      ROOMS.forEach(room => {
+        ctx.fillStyle = room.floorColor;
+        ctx.fillRect(room.x, 74, room.w, 414);
+
+        ctx.strokeStyle = 'rgba(175, 145, 108, 0.16)';
+        ctx.lineWidth = 1;
+        for (let fy = 98; fy < 485; fy += 24) {
+          ctx.beginPath();
+          ctx.moveTo(room.x, fy);
+          ctx.lineTo(room.x + room.w, fy);
+          ctx.stroke();
+        }
+
+        drawRoundedRect(ctx, room.x + 12, 82, 114, 24, 8);
+        ctx.fillStyle = 'rgba(255, 251, 244, 0.9)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(182, 152, 116, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        ctx.fillStyle = '#3D3126';
+        ctx.font = 'bold 11px "Noto Sans KR", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${room.icon} ${room.name}`, room.x + 20, 94);
+      });
+
+      // 3. SHARED BOTTOM CORRIDOR STRIP
+      ctx.fillStyle = 'rgba(218, 194, 162, 0.34)';
+      ctx.fillRect(24, 424, WORLD_W - 48, 52);
+
+      // 4. INTERIOR FURNITURE
+      drawRoom1OpenOffice();
+      drawRoom2MeetingRoom();
+      drawRoom3SelfCafe();
+      drawRoom4Lounge();
+      drawRoom5PlayArea();
+
+      // 5. PARTITION WALLS & DOORWAY THRESHOLDS
+      ctx.fillStyle = '#B89B78';
+      ctx.strokeStyle = '#8C7050';
+      ctx.lineWidth = 1.5;
+      for (let i = 1; i < ROOMS.length; i++) {
+        const wallX = ROOMS[i].x - 3;
+        ctx.fillRect(wallX, 74, 6, 340);
+        ctx.strokeRect(wallX, 74, 6, 340);
+        ctx.fillStyle = 'rgba(140, 112, 80, 0.22)';
+        ctx.fillRect(wallX - 2, 416, 10, 68);
+        ctx.fillStyle = '#B89B78';
+      }
+
+      // Main Entrance ('입구')
+      ctx.fillStyle = '#B89B78';
+      ctx.fillRect(12, 488, 804, 14);
+      ctx.fillRect(884, 488, WORLD_W - 896, 14);
+      ctx.fillStyle = '#D5ECF7';
+      ctx.fillRect(816, 486, 68, 18);
+      ctx.strokeStyle = '#7A6348';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(816, 486, 34, 18);
+      ctx.strokeRect(850, 486, 34, 18);
+      ctx.fillStyle = '#C9A87E';
+      ctx.fillRect(824, 466, 52, 18);
+      ctx.fillStyle = '#5C4834';
+      ctx.font = 'bold 9px "Noto Sans KR", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('입구', 850, 475);
+
+      // Subtle warm evening/night cozy tint overlay
+      if (skyTheme === 'sunset') {
+        ctx.fillStyle = 'rgba(255, 165, 90, 0.08)';
+        ctx.fillRect(0, 74, WORLD_W, WORLD_H - 74);
+      } else if (skyTheme === 'night') {
+        ctx.fillStyle = 'rgba(22, 30, 52, 0.16)';
+        ctx.fillRect(0, 74, WORLD_W, WORLD_H - 74);
+      }
+    }
+
+    function drawPottedPlant(x, y, scale = 1) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.fillStyle = '#C87D55';
+      ctx.beginPath();
+      ctx.moveTo(-8, 2); ctx.lineTo(8, 2); ctx.lineTo(6, 13); ctx.lineTo(-6, 13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#5CA45C';
+      ctx.beginPath();
+      ctx.arc(-5, -2, 6, 0, Math.PI * 2);
+      ctx.arc(5, -2, 6, 0, Math.PI * 2);
+      ctx.arc(0, -6, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawBookshelf(x, y, w = 64, h = 28) {
+      drawRoundedRect(ctx, x, y, w, h, 4);
+      ctx.fillStyle = '#A6784E';
+      ctx.fill();
+      ctx.strokeStyle = '#785230';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      const colors = ['#E06D53', '#5B9BD5', '#70AD47', '#FFC000', '#9E7CC1', '#4DB6AC'];
+      let bx = x + 5, idx = 0;
+      while (bx < x + w - 8) {
+        ctx.fillStyle = colors[idx % colors.length];
+        ctx.fillRect(bx, y + 4, 5, h - 8);
+        bx += 6.5;
+        idx++;
+      }
+    }
+
+    function drawDeskUnit(x, y, isActive) {
+      drawRoundedRect(ctx, x - 38, y - 22, 76, 36, 6);
+      ctx.fillStyle = '#E5C398';
+      ctx.fill();
+      ctx.strokeStyle = '#B0895A';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      drawRoundedRect(ctx, x - 18, y - 16, 36, 20, 4);
+      ctx.fillStyle = '#4A443F';
+      ctx.fill();
+      ctx.fillStyle = isActive ? '#D9F2FF' : '#9EB5C4';
+      ctx.fillRect(x - 15, y - 13, 30, 14);
+      if (isActive) {
+        ctx.fillStyle = '#58B970';
+        ctx.fillRect(x - 12, y - 10, 14, 3);
+        ctx.fillStyle = '#4A90E2';
+        ctx.fillRect(x - 12, y - 5, 22, 3);
+      }
+      ctx.fillStyle = '#F7F3ED';
+      ctx.fillRect(x - 12, y + 7, 24, 5);
+    }
+
+    function drawChair(x, y, color = '#D6C3AA') {
+      drawRoundedRect(ctx, x - 13, y - 8, 26, 18, 6);
+      ctx.fillStyle = color;
+      ctx.fill();
+      ctx.strokeStyle = '#9C866B';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+
+    function drawRoom1OpenOffice() {
+      ctx.fillStyle = '#FFFDF9';
+      ctx.beginPath();
+      ctx.arc(282, 95, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#9E8568';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(282, 95); ctx.lineTo(282, 88);
+      ctx.moveTo(282, 95); ctx.lineTo(287, 95);
+      ctx.stroke();
+
+      const deskCoords = [
+        { x: 82, y: 162, chairY: 196, spotIdx: 0 },
+        { x: 204, y: 162, chairY: 196, spotIdx: 1 },
+        { x: 82, y: 300, chairY: 334, spotIdx: 2 },
+        { x: 204, y: 300, chairY: 334, spotIdx: 3 }
+      ];
+      deskCoords.forEach(d => {
+        const occupied = ROOMS[0].spots[d.spotIdx].occupiedBy !== null;
+        drawChair(d.x, d.chairY);
+        drawDeskUnit(d.x, d.y, occupied);
+      });
+
+      drawBookshelf(36, 382, 68, 26);
+      drawRoundedRect(ctx, 226, 378, 44, 28, 5);
+      ctx.fillStyle = '#EFE9E1';
+      ctx.fill();
+      ctx.strokeStyle = '#B8AA99';
+      ctx.stroke();
+      drawPottedPlant(288, 145, 0.95);
+      drawPottedPlant(288, 396, 1.0);
+    }
+
+    function drawRoom2MeetingRoom() {
+      drawRoundedRect(ctx, 344, 115, 76, 40, 4);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.strokeStyle = '#A89B8C';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.strokeStyle = '#58B970';
+      ctx.strokeRect(354, 124, 18, 12);
+      ctx.strokeStyle = '#E87A90';
+      ctx.strokeRect(390, 132, 20, 14);
+
+      drawRoundedRect(ctx, 495, 116, 74, 38, 4);
+      ctx.fillStyle = '#3B424C';
+      ctx.fill();
+      ctx.fillStyle = '#72B5E8';
+      ctx.fillRect(500, 121, 64, 28);
+
+      [[404, 202], [460, 194], [516, 202], [404, 312], [460, 320], [516, 312]].forEach(([cx, cy]) => {
+        drawChair(cx, cy, '#C7D5DC');
+      });
+
+      ctx.fillStyle = '#DFC096';
+      ctx.beginPath();
+      ctx.ellipse(460, 257, 84, 44, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#A88356';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(422, 245, 22, 16);
+      ctx.fillRect(475, 252, 24, 16);
+      ctx.fillStyle = '#6B9AC4';
+      ctx.fillRect(448, 240, 18, 12);
+
+      drawBookshelf(425, 384, 70, 24);
+      drawPottedPlant(332, 396, 1.0);
+      drawPottedPlant(586, 396, 1.0);
+    }
+
+    function drawRoom3SelfCafe() {
+      drawRoundedRect(ctx, 626, 120, 56, 98, 6);
+      ctx.fillStyle = '#B8895A';
+      ctx.fill();
+      ctx.strokeStyle = '#855E38';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      drawRoundedRect(ctx, 634, 130, 38, 34, 4);
+      ctx.fillStyle = '#524B44';
+      ctx.fill();
+      ctx.fillStyle = '#D99B52';
+      ctx.fillRect(640, 144, 26, 12);
+
+      drawRoundedRect(ctx, 696, 114, 42, 30, 4);
+      ctx.fillStyle = '#335943';
+      ctx.fill();
+      ctx.strokeStyle = '#8C6743';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#E8F5E9';
+      ctx.font = 'bold 8px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('CAFE', 717, 126);
+      ctx.fillText('MENU', 717, 136);
+
+      drawBookshelf(752, 122, 38, 76);
+
+      [266, 356].forEach(ty => {
+        drawChair(684, ty, '#DFC8A8');
+        drawChair(776, ty, '#DFC8A8');
+        ctx.fillStyle = '#E6C69C';
+        ctx.beginPath();
+        ctx.arc(730, ty, 24, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#AD8658';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(721, ty - 4, 4, 0, Math.PI * 2);
+        ctx.arc(739, ty + 4, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      drawPottedPlant(630, 396, 0.95);
+      drawPottedPlant(882, 396, 0.95);
+    }
+
+    function drawRoom4Lounge() {
+      drawRoundedRect(ctx, 968, 178, 172, 146, 16);
+      ctx.fillStyle = '#FBF2E6';
+      ctx.fill();
+      ctx.strokeStyle = '#E3CEB4';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#D97854';
+      ctx.strokeStyle = '#A85232';
+      ctx.lineWidth = 1.5;
+      drawRoundedRect(ctx, 962, 152, 152, 42, 10);
+      ctx.fill(); ctx.stroke();
+      drawRoundedRect(ctx, 962, 152, 42, 114, 10);
+      ctx.fill(); ctx.stroke();
+
+      drawRoundedRect(ctx, 1126, 206, 36, 36, 8);
+      ctx.fillStyle = '#D97854';
+      ctx.fill(); ctx.stroke();
+
+      // Floor Lamp (brighter warm halo at sunset/night)
+      ctx.fillStyle = '#F7C96B';
+      ctx.beginPath();
+      ctx.arc(1166, 166, 13, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = skyTheme === 'night' ? 'rgba(255, 224, 120, 0.45)' : 'rgba(255, 224, 130, 0.28)';
+      ctx.beginPath();
+      ctx.arc(1166, 166, skyTheme === 'night' ? 36 : 24, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#E3C39B';
+      ctx.beginPath();
+      ctx.ellipse(1058, 250, 38, 22, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#AD8658';
+      ctx.stroke();
+
+      drawBookshelf(942, 382, 74, 26);
+      drawPottedPlant(924, 396, 0.95);
+      drawPottedPlant(1176, 396, 1.0);
+    }
+
+    function drawRoom5PlayArea() {
+      drawRoundedRect(ctx, 1412, 84, 58, 22, 7);
+      ctx.fillStyle = '#362938';
+      ctx.fill();
+      ctx.fillStyle = '#FF7EB9';
+      ctx.font = 'bold 11px "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('PLAY', 1441, 95);
+
+      drawRoundedRect(ctx, 1236, 118, 112, 34, 8);
+      ctx.fillStyle = '#3B364A';
+      ctx.fill();
+      ctx.strokeStyle = '#6E648A';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#63B3ED';
+      ctx.fillRect(1245, 124, 42, 22);
+      ctx.fillStyle = '#B794F4';
+      ctx.fillRect(1297, 124, 42, 22);
+
+      ['#F6AD55', '#68D391', '#63B3ED', '#F687B3'].forEach((col, i) => {
+        drawRoundedRect(ctx, 1396, 168 - i * 6, 40, 12, 5);
+        ctx.fillStyle = col;
+        ctx.fill();
+      });
+
+      const hx = 1394, hy = 268, hr = 36;
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const ang = (Math.PI / 3) * i;
+        const px = hx + hr * Math.cos(ang);
+        const py = hy + hr * Math.sin(ang);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#E6C69C';
+      ctx.fill();
+      ctx.strokeStyle = '#AD8658';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.fillStyle = '#FBD38D'; ctx.fillRect(hx - 12, hy - 10, 10, 10);
+      ctx.fillStyle = '#9AE6B4'; ctx.fillRect(hx + 3, hy - 6, 10, 10);
+      ctx.fillStyle = '#FEB2B2'; ctx.fillRect(hx - 4, hy + 5, 10, 10);
+
+      ctx.fillStyle = '#B2C9E2';
+      ctx.beginPath();
+      ctx.ellipse(1296, 354, 22, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#C9B8E6';
+      ctx.beginPath();
+      ctx.ellipse(1364, 366, 22, 16, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawBookshelf(1224, 384, 68, 26);
+      drawPottedPlant(1466, 396, 1.0);
+    }
+
+    function drawAgents(timeSec) {
+      const sorted = [...agents].sort((a, b) => a.y - b.y);
+
+      sorted.forEach((agent, idx) => {
+        const isMoving = agent.waypoints.length > 0;
+        const isSelected = agent.id === selectedAgentId;
+
+        const bobSpeed = isMoving ? 14 : 4.5;
+        const bobAmp = isMoving ? 3.5 : 1.6;
+        const bobOffset = Math.abs(Math.sin(timeSec * bobSpeed + idx)) * bobAmp;
+        const ax = agent.x;
+        const ay = agent.y - bobOffset;
+
+        ctx.save();
+
+        if (isSelected) {
+          ctx.strokeStyle = '#FF9F1C';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.ellipse(agent.x, agent.y + 12, 22, 10, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Shadow
+        ctx.fillStyle = 'rgba(61, 49, 38, 0.22)';
+        ctx.beginPath();
+        ctx.ellipse(agent.x, agent.y + 12, 15, 6.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Blob Body
+        ctx.fillStyle = agent.color;
+        ctx.strokeStyle = agent.darkColor;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(ax - 15, ay + 6);
+        ctx.bezierCurveTo(ax - 16, ay - 12, ax - 8, ay - 20, ax, ay - 20);
+        ctx.bezierCurveTo(ax + 8, ay - 20, ax + 16, ay - 12, ax + 15, ay + 6);
+        ctx.bezierCurveTo(ax + 14, ay + 13, ax - 14, ay + 13, ax - 15, ay + 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Belly Highlight
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+        ctx.beginPath();
+        ctx.ellipse(ax, ay + 3, 8, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Arms
+        const armSwing = isMoving ? Math.sin(timeSec * 14) * 3 : Math.sin(timeSec * 6) * 1.5;
+        ctx.fillStyle = agent.color;
+        ctx.beginPath();
+        ctx.arc(ax - 15, ay + 1 + armSwing, 4, 0, Math.PI * 2);
+        ctx.arc(ax + 15, ay + 1 - armSwing, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // Eyes
+        let lookX = 0;
+        if (agent.facing === 'left') lookX = -2;
+        if (agent.facing === 'right') lookX = 2;
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(ax - 5.5, ay - 6, 4.3, 0, Math.PI * 2);
+        ctx.arc(ax + 5.5, ay - 6, 4.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Happy closed eyes when resting in Cafe/Lounge (roomId 2 or 3)
+        if (!isMoving && (agent.roomId === 2 || agent.roomId === 3)) {
+          ctx.strokeStyle = '#241D17';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(ax - 5.5, ay - 5.5, 2.6, Math.PI, 0);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(ax + 5.5, ay - 5.5, 2.6, Math.PI, 0);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = '#241D17';
+          ctx.beginPath();
+          ctx.arc(ax - 5.5 + lookX, ay - 6, 2.1, 0, Math.PI * 2);
+          ctx.arc(ax + 5.5 + lookX, ay - 6, 2.1, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Cheeks
+        ctx.fillStyle = 'rgba(255, 130, 145, 0.45)';
+        ctx.beginPath();
+        ctx.ellipse(ax - 9.5, ay - 2, 2.8, 1.6, 0, 0, Math.PI * 2);
+        ctx.ellipse(ax + 9.5, ay - 2, 2.8, 1.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Accessory
+        if (agent.accessory === 'sprout') {
+          ctx.strokeStyle = '#2E7D44';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(ax, ay - 20);
+          ctx.quadraticCurveTo(ax + 2, ay - 27, ax + 7, ay - 26);
+          ctx.stroke();
+          ctx.fillStyle = '#7CE089';
+          ctx.beginPath();
+          ctx.ellipse(ax + 8, ay - 26, 4, 2.2, 0.3, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (agent.accessory === 'glasses') {
+          ctx.strokeStyle = '#241D17';
+          ctx.lineWidth = 1.3;
+          ctx.strokeRect(ax - 10, ay - 10, 8.5, 7.5);
+          ctx.strokeRect(ax + 1.5, ay - 10, 8.5, 7.5);
+          ctx.beginPath();
+          ctx.moveTo(ax - 1.5, ay - 6.5); ctx.lineTo(ax + 1.5, ay - 6.5);
+          ctx.stroke();
+        } else if (agent.accessory === 'visor') {
+          drawRoundedRect(ctx, ax - 11, ay - 15, 22, 4.5, 2);
+          ctx.fillStyle = '#90CDF4';
+          ctx.fill();
+        } else if (agent.accessory === 'star') {
+          ctx.fillStyle = '#FFD166';
+          ctx.beginPath();
+          ctx.arc(ax + 9, ay - 16, 4, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (agent.accessory === 'headset') {
+          ctx.strokeStyle = '#2D241C';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(ax, ay - 8, 15, Math.PI * 1.1, Math.PI * 1.9);
+          ctx.stroke();
+          ctx.fillStyle = '#FF6B6B';
+          ctx.fillRect(ax - 17, ay - 10, 4, 8);
+          ctx.fillRect(ax + 13, ay - 10, 4, 8);
+        }
+
+        // Name Tag Pill below avatar
+        ctx.font = 'bold 10px "Noto Sans KR", sans-serif';
+        const nameW = ctx.measureText(agent.name).width + 14;
+        drawRoundedRect(ctx, ax - nameW / 2, agent.y + 15, nameW, 17, 6);
+        ctx.fillStyle = isSelected ? '#3D3126' : 'rgba(255, 253, 249, 0.95)';
+        ctx.fill();
+        ctx.strokeStyle = agent.darkColor;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.fillStyle = isSelected ? '#FFF8EE' : '#2D241C';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(agent.name, ax, agent.y + 23.5);
+
+        // Action Speech Bubble above head
+        const bubbleText = isMoving ? `🚶 ${ROOMS[agent.roomId].shortName} 이동 중` : agent.actionText;
+        ctx.font = '600 10.5px "Noto Sans KR", sans-serif';
+        const textW = ctx.measureText(bubbleText).width;
+        const bubbleW = Math.min(Math.max(textW + 16, 82), 176);
+        const bubbleH = 22;
+        const bx = Math.max(12, Math.min(WORLD_W - bubbleW - 12, ax - bubbleW / 2));
+        const by = ay - 48;
+
+        drawRoundedRect(ctx, bx, by, bubbleW, bubbleH, 9);
+        ctx.fillStyle = isSelected ? '#2D241C' : 'rgba(255, 253, 249, 0.96)';
+        ctx.fill();
+        ctx.strokeStyle = isSelected ? '#FF9F1C' : agent.color;
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        ctx.fillStyle = isSelected ? '#2D241C' : 'rgba(255, 253, 249, 0.96)';
+        ctx.beginPath();
+        ctx.moveTo(ax - 4, by + bubbleH - 1);
+        ctx.lineTo(ax + 4, by + bubbleH - 1);
+        ctx.lineTo(ax, by + bubbleH + 5);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = isSelected ? '#FFF8EE' : '#2D241C';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(bubbleText, bx + bubbleW / 2, by + bubbleH / 2 + 0.5, bubbleW - 12);
+
+        ctx.restore();
+      });
+    }
+
+    function drawMiniMap() {
+      const w = miniCanvas.clientWidth;
+      const h = miniCanvas.clientHeight;
+      if (!w || !h) return;
+
+      miniCtx.clearRect(0, 0, w, h);
+      const scaleX = w / WORLD_W;
+      const scaleY = h / WORLD_H;
+
+      ROOMS.forEach(room => {
+        const rx = room.x * scaleX;
+        const rw = room.w * scaleX;
+        miniCtx.fillStyle = room.floorColor;
+        miniCtx.fillRect(rx, 0, rw, h);
+        miniCtx.strokeStyle = '#C9B190';
+        miniCtx.lineWidth = 1;
+        miniCtx.strokeRect(rx, 0, rw, h);
+
+        miniCtx.fillStyle = '#6E5B49';
+        miniCtx.font = 'bold 9px "Noto Sans KR", sans-serif';
+        miniCtx.textAlign = 'center';
+        miniCtx.textBaseline = 'top';
+        miniCtx.fillText(room.shortName, rx + rw / 2, 3);
+      });
+
+      agents.forEach(agent => {
+        const mx = agent.x * scaleX;
+        const my = Math.max(17, Math.min(h - 6, agent.y * scaleY + 4));
+        miniCtx.fillStyle = agent.color;
+        miniCtx.beginPath();
+        miniCtx.arc(mx, my, agent.id === selectedAgentId ? 4.5 : 3.5, 0, Math.PI * 2);
+        miniCtx.fill();
+        miniCtx.strokeStyle = '#FFFFFF';
+        miniCtx.lineWidth = 1.2;
+        miniCtx.stroke();
+      });
+
+      const viewW = canvas.clientWidth / camera.zoom;
+      const viewLeft = (camera.x - viewW / 2) * scaleX;
+      const viewWidthScaled = viewW * scaleX;
+      miniCtx.strokeStyle = '#3D3126';
+      miniCtx.lineWidth = 1.8;
+      miniCtx.strokeRect(Math.max(1, viewLeft), 1, Math.min(w - 2, viewWidthScaled), h - 2);
+    }
+
+    /**
+     * ============================================================================
+     * 9. ANIMATION LOOP & CAMERA CONTROLS
+     * ============================================================================
+     */
+    function updateSimulation(dt) {
+      agents.forEach(agent => {
+        if (agent.waypoints.length > 0) {
+          const target = agent.waypoints[0];
+          const dx = target.x - agent.x;
+          const dy = target.y - agent.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (Math.abs(dx) > Math.abs(dy)) {
+            agent.facing = dx < 0 ? 'left' : 'right';
+          } else {
+            agent.facing = dy < 0 ? 'up' : 'down';
+          }
+
+          if (dist < 3) {
+            agent.x = target.x;
+            agent.y = target.y;
+            agent.waypoints.shift();
+            if (agent.waypoints.length === 0 && agent.targetFacing) {
+              agent.facing = agent.targetFacing;
+            }
+          } else {
+            const step = agent.speed * dt;
+            agent.x += (dx / dist) * Math.min(step, dist);
+            agent.y += (dy / dist) * Math.min(step, dist);
+          }
+        }
+      });
+
+      if (cameraFollowAgentId) {
+        const followed = agents.find(a => a.id === cameraFollowAgentId);
+        if (followed) {
+          camera.targetX = followed.x;
+          camera.targetY = followed.y - 10;
+        }
+      }
+
+      const viewW = canvas.clientWidth / camera.zoom;
+      const viewH = canvas.clientHeight / camera.zoom;
+      const minX = Math.min(WORLD_W / 2, viewW / 2);
+      const maxX = Math.max(WORLD_W / 2, WORLD_W - viewW / 2);
+      const minY = Math.min(WORLD_H / 2, viewH / 2);
+      const maxY = Math.max(WORLD_H / 2, WORLD_H - viewH / 2);
+
+      camera.targetX = Math.max(minX, Math.min(maxX, camera.targetX));
+      camera.targetY = Math.max(minY, Math.min(maxY, camera.targetY));
+
+      if (!camera.isDragging) {
+        camera.x += (camera.targetX - camera.x) * Math.min(1, dt * 6.5);
+        camera.y += (camera.targetY - camera.y) * Math.min(1, dt * 6.5);
+      }
+      camera.zoom += (camera.targetZoom - camera.zoom) * Math.min(1, dt * 8);
+    }
+
+    function renderLoop(timestamp) {
+      if (!lastTimestamp) lastTimestamp = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000);
+      lastTimestamp = timestamp;
+
+      updateSimulation(dt);
+
+      const cw = canvas.clientWidth;
+      const ch = canvas.clientHeight;
+      ctx.clearRect(0, 0, cw, ch);
+
+      ctx.save();
+      ctx.translate(cw / 2, ch / 2);
+      ctx.scale(camera.zoom, camera.zoom);
+      ctx.translate(-camera.x, -camera.y);
+
+      drawOfficeEnvironment();
+      drawAgents(timestamp / 1000);
+
+      ctx.restore();
+      drawMiniMap();
+      requestAnimationFrame(renderLoop);
+    }
+
+    function followAgent(agentId) {
+      selectedAgentId = agentId;
+      cameraFollowAgentId = agentId;
+      const agent = agents.find(a => a.id === agentId);
+      if (agent) {
+        updateCameraBadge(`추적 중: ${agent.name}`, agent.color, true);
+      }
+      renderCanvasAvatarPills();
+      if (currentTab === 'agents') renderAgentsTab();
+    }
+
+    function focusRoom(roomId) {
+      const room = ROOMS[roomId];
+      if (!room) return;
+      cameraFollowAgentId = null;
+      camera.targetX = room.x + room.w / 2;
+      camera.targetY = WORLD_H / 2;
+      updateCameraBadge(`공간: ${room.name}`, room.accentColor, false);
+
+      document.querySelectorAll('.room-pill').forEach(btn => {
+        const active = Number(btn.dataset.room) === roomId;
+        btn.classList.toggle('bg-[#3D3126]', active);
+        btn.classList.toggle('text-[#FFF8EE]', active);
+        btn.classList.toggle('bg-[#FFFBF4]', !active);
+        btn.classList.toggle('text-[#4A3B2C]', !active);
+      });
+    }
+
+    function setFreeCamera() {
+      cameraFollowAgentId = null;
+      updateCameraBadge('자유 드래그 시점', '#8C7050', false);
+      renderAgentsTab();
+    }
+
+    function updateCameraBadge(text, dotColor, showFreeBtn) {
+      document.getElementById('cameraBadgeText').textContent = text;
+      document.getElementById('cameraBadgeDot').style.backgroundColor = dotColor;
+      const freeBtn = document.getElementById('freeCamBtn');
+      if (showFreeBtn) freeBtn.classList.remove('hidden');
+      else freeBtn.classList.add('hidden');
+    }
+
+    function adjustZoom(delta) {
+      camera.targetZoom = Math.max(0.6, Math.min(1.5, Number((camera.targetZoom + delta).toFixed(2))));
+      document.getElementById('zoomLabel').textContent = `${Math.round(camera.targetZoom * 100)}%`;
+    }
+
+    function screenToWorld(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+      return {
+        x: (sx - rect.width / 2) / camera.zoom + camera.x,
+        y: (sy - rect.height / 2) / camera.zoom + camera.y
+      };
+    }
+
+    function handlePointerDown(clientX, clientY) {
+      camera.isDragging = true;
+      camera.dragStartX = clientX;
+      camera.dragStartY = clientY;
+      camera.camStartX = camera.x;
+      camera.camStartY = camera.y;
+      camera.movedDistance = 0;
+    }
+
+    function handlePointerMove(clientX, clientY) {
+      if (!camera.isDragging) return;
+      const dx = clientX - camera.dragStartX;
+      const dy = clientY - camera.dragStartY;
+      camera.movedDistance = Math.hypot(dx, dy);
+
+      if (camera.movedDistance > 6) {
+        cameraFollowAgentId = null;
+        updateCameraBadge('자유 드래그 시점', '#8C7050', false);
+        camera.x = camera.camStartX - dx / camera.zoom;
+        camera.y = camera.camStartY - dy / camera.zoom;
+        camera.targetX = camera.x;
+        camera.targetY = camera.y;
+      }
+    }
+
+    function handlePointerUp(clientX, clientY) {
+      if (!camera.isDragging) return;
+      camera.isDragging = false;
+
+      if (camera.movedDistance < 8) {
+        const pt = screenToWorld(clientX, clientY);
+        const tapped = agents.find(a => Math.hypot(pt.x - a.x, pt.y - (a.y - 10)) < 36);
+        if (tapped) {
+          followAgent(tapped.id);
+          showToast(`🎥 ${tapped.name} (${tapped.tool}) 선택됨`);
+        }
+      }
+    }
+
+    canvas.addEventListener('mousedown', e => handlePointerDown(e.clientX, e.clientY));
+    window.addEventListener('mousemove', e => handlePointerMove(e.clientX, e.clientY));
+    window.addEventListener('mouseup', e => handlePointerUp(e.clientX, e.clientY));
+
+    canvas.addEventListener('touchstart', e => {
+      if (e.touches.length === 1) handlePointerDown(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    canvas.addEventListener('touchmove', e => {
+      if (e.touches.length === 1) handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: true });
+    canvas.addEventListener('touchend', e => {
+      if (e.changedTouches.length === 1) handlePointerUp(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+    });
+
+    miniCanvas.addEventListener('click', e => {
+      const rect = miniCanvas.getBoundingClientRect();
+      const ratioX = (e.clientX - rect.left) / rect.width;
+      const worldX = ratioX * WORLD_W;
+      const clickedRoom = ROOMS.find(r => worldX >= r.x && worldX <= r.x + r.w) || ROOMS[0];
+      focusRoom(clickedRoom.id);
+    });
+
+    /**
+     * ============================================================================
+     * 10. UI RENDERING (AGENTS TAB, TASKS TAB, HEADER & TOAST)
+     * ============================================================================
+     */
+    function switchTab(tabName) {
+      currentTab = tabName;
+      ['agents', 'tasks', 'sync'].forEach(t => {
+        const btn = document.getElementById(`tabBtn-${t}`);
+        const panel = document.getElementById(`tabPanel-${t}`);
+        const active = t === tabName;
+
+        btn.classList.toggle('bg-[#3D3126]', active);
+        btn.classList.toggle('text-[#FFF8EE]', active);
+        btn.classList.toggle('font-bold', active);
+        btn.classList.toggle('bg-white/75', !active);
+        btn.classList.toggle('text-[#5C4938]', !active);
+        btn.classList.toggle('border', !active);
+        btn.classList.toggle('border-[#E2D0B7]', !active);
+
+        panel.classList.toggle('hidden', !active);
+      });
+
+      if (tabName === 'agents') renderAgentsTab();
+      if (tabName === 'tasks') renderTasksTab();
+    }
+
+    function updateHeaderSummary() {
+      const activeTaskCount = tasks.filter(t => t.status === 'active').length;
+      document.getElementById('headerSubtitle').textContent = `AI 비서 ${agents.length}명 · 진행 중 업무 ${activeTaskCount}건`;
+      document.getElementById('agentTabCount').textContent = agents.length;
+      document.getElementById('taskTabCount').textContent = activeTaskCount;
+    }
+
+    function renderCanvasAvatarPills() {
+      const container = document.getElementById('canvasAvatarPills');
+      if (agents.length === 0) {
+        container.innerHTML = `<span class="text-[10.5px] text-[#7A6855] px-1">등록된 AI 비서가 없습니다</span>`;
+        return;
+      }
+      container.innerHTML = agents.map(a => {
+        const isSel = a.id === selectedAgentId;
+        return `
+          <button type="button" onclick="followAgent('${a.id}')"
+            class="flex items-center gap-1 px-2 py-1 rounded-xl text-[10px] font-bold shrink-0 transition active:scale-95 ${
+              isSel ? 'bg-[#3D3126] text-[#FFF8EE]' : 'bg-transparent text-[#4A3B2C] hover:bg-[#F2E4D0]'
+            }">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-white" style="background:${a.color}"></span>
+            <span>${a.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderAgentsTab() {
+      const container = document.getElementById('agentListContainer');
+      const query = (document.getElementById('agentSearchInput')?.value || '').trim().toLowerCase();
+
+      if (agents.length === 0) {
+        container.innerHTML = `
+          <div class="p-4 rounded-2xl bg-white border border-dashed border-[#D5BEA0] text-center space-y-2.5 mt-2">
+            <div class="text-2xl">🏢</div>
+            <div class="text-[13px] font-bold text-[#2D241C]">나만의 AI 비서 오피스가 비어있습니다</div>
+            <p class="text-[11px] text-[#7A6855] leading-relaxed">
+              직접 사용 중인 개인 AI 비서(클로드, 제미나이, GPT, 자동화 봇 등)를 등록하거나 샘플 2명으로 바로 시작해보세요.
+            </p>
+            <div class="flex items-center justify-center gap-2 pt-1">
+              <button type="button" onclick="openAgentModal()"
+                class="px-3.5 py-2 rounded-xl bg-[#58B970] text-white text-[11.5px] font-bold shadow-2xs active:scale-95">
+                + 내 AI 비서 등록
+              </button>
+              <button type="button" onclick="seedStarterAgents()"
+                class="px-3.5 py-2 rounded-xl bg-[#F5EAD9] text-[#4A3B2C] text-[11.5px] font-bold border border-[#DEC9AE] active:scale-95">
+                ✨ 샘플 2명 채우기
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const filtered = agents.filter(a =>
+        !query ||
+        a.name.toLowerCase().includes(query) ||
+        a.role.toLowerCase().includes(query) ||
+        a.tool.toLowerCase().includes(query) ||
+        a.actionText.toLowerCase().includes(query)
+      );
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="text-center py-8 text-[12px] text-[#8C7864]">검색 조건과 일치하는 AI 비서가 없습니다.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(agent => {
+        const room = ROOMS[agent.roomId] || ROOMS[0];
+        const isFollowing = cameraFollowAgentId === agent.id;
+        const isMoving = agent.waypoints.length > 0;
+
+        return `
+          <div class="p-3 rounded-2xl bg-white border ${isFollowing ? 'border-[#FF9F1C] ring-1 ring-[#FF9F1C]/40' : 'border-[#E6D5BE]'} shadow-2xs">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border border-black/10" style="background:${agent.color}22">
+                  <svg class="w-7 h-7" viewBox="0 0 28 28" fill="none">
+                    <path d="M5 17C5 11 8.5 6 14 6C19.5 6 23 11 23 17C23 21.5 19.5 23.5 14 23.5C8.5 23.5 5 21.5 5 17Z" fill="${agent.color}"/>
+                    <circle cx="11" cy="14.5" r="2.3" fill="white"/>
+                    <circle cx="17" cy="14.5" r="2.3" fill="white"/>
+                    <circle cx="11.3" cy="14.5" r="1.2" fill="#241D17"/>
+                    <circle cx="17.3" cy="14.5" r="1.2" fill="#241D17"/>
+                  </svg>
+                </div>
+
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[13px] font-bold text-[#2D241C] truncate">${agent.name}</span>
+                    <span class="px-1.5 py-0.5 rounded-md bg-[#F4E7D4] text-[#6E5B49] text-[10px] font-semibold shrink-0">${agent.role}</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 mt-0.5">
+                    <button type="button" onclick="focusRoom(${room.id})"
+                      class="text-[11px] font-semibold text-[#5C4938] hover:underline truncate">
+                      ${room.icon} ${room.name}
+                    </button>
+                    <span class="text-[#C7B299]">·</span>
+                    <span class="px-1.5 py-0.2 rounded bg-[#EEF4FA] text-[#3B6E9C] text-[10px] font-semibold shrink-0">${agent.tool}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Action Buttons: Follow, Edit, Delete -->
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="followAgent('${agent.id}')"
+                  class="px-2 py-1.5 rounded-xl text-[10.5px] font-bold active:scale-95 ${
+                    isFollowing ? 'bg-[#FF9F1C] text-white' : 'bg-[#F5EAD9] text-[#4A3B2C]'
+                  }" title="카메라 추적">
+                  ${isFollowing ? '🎥 추적' : '📍 위치'}
+                </button>
+                <button type="button" onclick="openAgentModal('${agent.id}')"
+                  class="w-7 h-7 rounded-xl bg-[#FAF4EB] border border-[#DEC9AE] text-[#5C4938] text-[11px] flex items-center justify-center active:scale-95"
+                  title="수정">✏️</button>
+                <button type="button" onclick="deleteAgent('${agent.id}')"
+                  class="w-7 h-7 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] text-[11px] flex items-center justify-center active:scale-95"
+                  title="삭제">🗑️</button>
+              </div>
+            </div>
+
+            <div class="mt-2.5 pt-2 border-t border-[#F3E7D6]">
+              <div class="flex items-center justify-between text-[11.5px] mb-1">
+                <span class="font-semibold text-[#2D241C] truncate pr-2">
+                  ${isMoving ? `🚶 ${room.name}(으)로 이동 중...` : agent.actionText}
+                </span>
+                <span class="text-[10.5px] font-bold text-[#7A6855] shrink-0">${Math.round(agent.progress)}%</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full bg-[#EFE3D1] overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300"
+                     style="width: ${Math.round(agent.progress)}%; background-color: ${agent.color};"></div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTasksTab() {
+      const container = document.getElementById('taskListContainer');
+      const query = (document.getElementById('taskSearchInput')?.value || '').trim().toLowerCase();
+
+      const filtered = tasks.filter(t => {
+        if (taskFilter !== 'all' && t.status !== taskFilter) return false;
+        if (!query) return true;
+        const agent = agents.find(a => a.id === t.agentId);
+        const room = ROOMS[t.roomId] || ROOMS[0];
+        return (
+          t.title.toLowerCase().includes(query) ||
+          (agent && agent.name.toLowerCase().includes(query)) ||
+          room.name.toLowerCase().includes(query)
+        );
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="p-4 rounded-2xl bg-white border border-dashed border-[#D5BEA0] text-center space-y-2 mt-2">
+            <div class="text-xl">📋</div>
+            <div class="text-[12.5px] font-bold text-[#2D241C]">표시할 진행 업무가 없습니다</div>
+            <p class="text-[11px] text-[#7A6855]">새 업무를 등록하면 담당 AI 비서가 해당 공간으로 자동 이동해 수행합니다.</p>
+            <button type="button" onclick="openTaskModal()"
+              class="px-3.5 py-2 rounded-xl bg-[#58B970] text-white text-[11.5px] font-bold active:scale-95">
+              + 첫 업무 등록하기
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const statusMeta = {
+        active: { label: '🔥 진행중', badgeClass: 'bg-[#E6F6EC] text-[#237A43]' },
+        pending: { label: '⏳ 대기중', badgeClass: 'bg-[#FEF3C7] text-[#92400E]' },
+        done: { label: '✅ 완료', badgeClass: 'bg-[#F3F4F6] text-[#4B5563]' }
+      };
+
+      container.innerHTML = filtered.map(task => {
+        const agent = agents.find(a => a.id === task.agentId);
+        const room = ROOMS[task.roomId] || ROOMS[0];
+        const st = statusMeta[task.status] || statusMeta.active;
+
+        return `
+          <div class="p-3 rounded-2xl bg-white border border-[#E6D5BE] shadow-2xs space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <button type="button" onclick="cycleTaskStatus('${task.id}')"
+                    class="px-2 py-0.5 rounded-full text-[10px] font-bold ${st.badgeClass} active:scale-95"
+                    title="터치하여 상태 순환 (대기 → 진행 → 완료)">
+                    ${st.label}
+                  </button>
+                  <span class="text-[10.5px] font-semibold text-[#6E5B49]">${room.icon} ${room.name}</span>
+                </div>
+                <div class="text-[12.5px] font-bold text-[#2D241C] mt-1 ${task.status === 'done' ? 'line-through opacity-60' : ''}">
+                  ${task.title}
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="openTaskModal('${task.id}')"
+                  class="w-7 h-7 rounded-xl bg-[#FAF4EB] border border-[#DEC9AE] text-[#5C4938] text-[11px] flex items-center justify-center active:scale-95"
+                  title="업무 수정">✏️</button>
+                <button type="button" onclick="deleteTask('${task.id}')"
+                  class="w-7 h-7 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] text-[11px] flex items-center justify-center active:scale-95"
+                  title="업무 삭제">🗑️</button>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-[#F3E7D6]">
+              <div class="flex items-center gap-1.5">
+                ${agent
+                  ? `<span class="w-2.5 h-2.5 rounded-full" style="background:${agent.color}"></span>
+                     <span class="text-[11px] font-bold text-[#3D3126]">${agent.name}</span>
+                     <span class="text-[10px] text-[#8C7864]">(${agent.tool})</span>`
+                  : `<span class="text-[11px] text-[#B91C1C]">미지정 비서</span>`
+                }
+              </div>
+              <div class="flex items-center gap-2 w-28">
+                <div class="flex-1 h-1.5 rounded-full bg-[#EFE3D1] overflow-hidden">
+                  <div class="h-full rounded-full" style="width:${task.progress}%; background:${agent ? agent.color : '#58B970'};"></div>
+                </div>
+                <span class="text-[10px] font-bold text-[#7A6855]">${task.progress}%</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAllUI() {
+      updateHeaderSummary();
+      renderCanvasAvatarPills();
+      renderAgentsTab();
+      renderTasksTab();
+    }
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.style.opacity = '1';
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        el.style.opacity = '0';
+      }, 2400);
+    }
+
+    /**
+     * ============================================================================
+     * 11. INITIALIZATION ON WINDOW LOAD & QUERY PARAM (?dataUrl=...) SUPPORT
+     * ============================================================================
+     */
+    window.addEventListener('resize', resizeCanvases);
+
+    window.onload = function () {
+      resizeCanvases();
+      loadState();
+
+      // Check URL parameter ?dataUrl=... for zero-config personal deployment
+      const params = new URLSearchParams(window.location.search);
+      const queryDataUrl = params.get('dataUrl');
+      if (queryDataUrl) {
+        pollingUrl = queryDataUrl;
+      }
+
+      document.getElementById('pollingUrlInput').value = pollingUrl;
+      document.getElementById('pollingIntervalSelect').value = String(pollingIntervalSec);
+      setSkyTheme(skyTheme);
+
+      if (agents.length > 0) {
+        selectedAgentId = agents[0].id;
+        cameraFollowAgentId = agents[0].id;
+        camera.x = agents[0].x;
+        camera.y = agents[0].y;
+        camera.targetX = agents[0].x;
+        camera.targetY = agents[0].y;
+        updateCameraBadge(`추적 중: ${agents[0].name}`, agents[0].color, true);
+      } else {
+        focusRoom(0);
+      }
+
+      renderAllUI();
+
+      if (pollingUrl) {
+        fetchExternalData(false);
+        restartPollingTimer();
+      }
+
+      requestAnimationFrame(renderLoop);
+    };
+  </script>
+</body>
+</html>
