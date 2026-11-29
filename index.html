@@ -953,7 +953,8 @@
       camera.zoom = Number(fit.toFixed(2));
       camera.targetZoom = camera.zoom;
       camera.x = centerX;
-      camera.y = WORLD_H / 2;
+      // 캔버스가 낮아진 만큼 시점을 살짝 아래로 내려 창문 하단이 잘려 보이지 않게 한다
+      camera.y = WORLD_H / 2 + 14;
       camera.targetX = camera.x;
       camera.targetY = camera.y;
       cameraFollowAgentId = null;
