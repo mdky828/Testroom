@@ -795,48 +795,156 @@
 
     /**
      * ============================================================================
-     * 5. PERSONAL AI CRUD & STARTER PACK
+     * 5. PERSONAL AI CRUD & DEMO STARTER PACK (5 AI · 5 TASKS)
      * ============================================================================
+     * 처음 접속(localStorage 비어 있음) 시 빈 화면 대신 데모 AI 5명과
+     * 진행 업무 5건이 각 공간에 배치되어 바로 "일하는 오피스"가 보이게 한다.
+     * 실명·회사명·개인정보 없이 일반 명칭만 사용한다.
      */
-    function seedStarterAgents() {
-      if (agents.length > 0) return;
-      const sample1 = hydrateAgent({
-        id: 'ai_starter_1',
+    const DEMO_AGENTS = [
+      {
+        id: 'ai_demo_1',
         name: '메인 비서',
         role: '기획 · 일정조율',
         tool: 'Gemini 3',
         color: '#58B970',
         accessory: 'sprout',
         roomId: 0,
-        actionText: '📊 오늘의 핵심 할 일 정리 중',
+        actionText: '📊 이번 주 일정과 우선순위 정리 중',
         progress: 40
-      });
-      const sample2 = hydrateAgent({
-        id: 'ai_starter_2',
+      },
+      {
+        id: 'ai_demo_2',
         name: '리서치 봇',
         role: '자료조사 · 요약',
         tool: 'Claude 3.7',
         color: '#4A90E2',
         accessory: 'glasses',
         roomId: 0,
-        actionText: '🔍 웹 자료 수집 및 핵심 요약',
+        actionText: '🔍 시장 자료 5건 수집 후 요약 중',
         progress: 65
-      });
-      agents.push(sample1, sample2);
+      },
+      {
+        id: 'ai_demo_3',
+        name: '콘텐츠 메이커',
+        role: '글 · 영상 제작',
+        tool: 'GPT-5',
+        color: '#E87A90',
+        accessory: 'headset',
+        roomId: 1,
+        actionText: '🎬 숏폼 대본 초안 다듬는 중',
+        progress: 25
+      },
+      {
+        id: 'ai_demo_4',
+        name: '코드 어시스턴트',
+        role: '개발 · 자동화',
+        tool: 'Llama 4',
+        color: '#8B5CF6',
+        accessory: 'visor',
+        roomId: 2,
+        actionText: '⚙️ 반복 업무 자동화 점검 중',
+        progress: 80
+      },
+      {
+        id: 'ai_demo_5',
+        name: '크리에이티브 봇',
+        role: '아이디어 · 휴식',
+        tool: 'Mistral',
+        color: '#F59E0B',
+        accessory: 'star',
+        roomId: 3,
+        actionText: '💡 다음 주제 아이디어 10개 뽑는 중',
+        progress: 15
+      }
+    ];
 
-      tasks.push({
-        id: 'task_starter_1',
-        title: '🔍 웹 자료 수집 및 핵심 요약',
-        agentId: sample2.id,
+    const DEMO_TASKS = [
+      {
+        id: 'task_demo_1',
+        title: '📊 이번 주 일정표와 우선순위 정리',
+        agentId: 'ai_demo_1',
+        roomId: 0,
+        status: 'active',
+        progress: 40
+      },
+      {
+        id: 'task_demo_2',
+        title: '🔍 시장 자료 5건 수집 후 핵심 요약',
+        agentId: 'ai_demo_2',
         roomId: 0,
         status: 'active',
         progress: 65
-      });
+      },
+      {
+        id: 'task_demo_3',
+        title: '🎬 숏폼 영상 대본 초안 작성',
+        agentId: 'ai_demo_3',
+        roomId: 1,
+        status: 'active',
+        progress: 25
+      },
+      {
+        id: 'task_demo_4',
+        title: '⚙️ 매일 반복 업무 자동화 스크립트 점검',
+        agentId: 'ai_demo_4',
+        roomId: 2,
+        status: 'active',
+        progress: 80
+      },
+      {
+        id: 'task_demo_5',
+        title: '💡 다음 콘텐츠 아이디어 10개 뽑기',
+        agentId: 'ai_demo_5',
+        roomId: 3,
+        status: 'active',
+        progress: 15
+      }
+    ];
 
+    /**
+     * 데모 오피스(5명 · 5업무)를 채운다.
+     * @param {{silent?: boolean, force?: boolean}} opts force=true면 기존 데이터를 데모로 교체
+     * @returns {boolean} 실제로 데모를 채웠는지
+     */
+    function seedDemoOffice(opts = {}) {
+      const silent = opts.silent === true;
+      const force = opts.force === true;
+      if (agents.length > 0 && !force) return false;
+
+      if (force) {
+        clearAllSpots();
+        agents = [];
+        tasks = [];
+        selectedAgentId = null;
+        cameraFollowAgentId = null;
+      }
+
+      agents.push(...DEMO_AGENTS.map(raw => hydrateAgent(raw)));
+      tasks.push(...DEMO_TASKS.map(t => ({ ...t })));
+
+      selectedAgentId = agents[0].id;
       saveState();
-      followAgent(sample1.id);
       renderAllUI();
-      showToast('✨ 개인형 AI 비서 2명이 오피스에 출근했습니다');
+      if (!silent) showToast('🎬 데모 AI 비서 5명이 각 공간에서 일을 시작했습니다');
+      return true;
+    }
+
+    /** 오피스 전체가 한눈에 보이는 시점으로 이동 */
+    function fitWholeOffice() {
+      const cw = canvas.clientWidth || 1000;
+      const fit = Math.max(0.6, Math.min(1, cw / (WORLD_W + 40)));
+      camera.zoom = Number(fit.toFixed(2));
+      camera.targetZoom = camera.zoom;
+      camera.x = WORLD_W / 2;
+      camera.y = WORLD_H / 2;
+      camera.targetX = camera.x;
+      camera.targetY = camera.y;
+      cameraFollowAgentId = null;
+      const zoomLabel = document.getElementById('zoomLabel');
+      if (zoomLabel) zoomLabel.textContent = `${Math.round(camera.zoom * 100)}%`;
+      updateCameraBadge('전체 보기 · AI 5명 근무 중', '#58B970', false);
+      renderCanvasAvatarPills();
     }
 
     function openAgentModal(agentId = null) {
@@ -1296,7 +1404,16 @@
       tasks = [];
       selectedAgentId = null;
       cameraFollowAgentId = null;
-      localStorage.removeItem(STORAGE_KEY);
+      // 저장 키를 지우는 대신 "빈 오피스" 상태를 저장한다.
+      // (키를 지우면 다음 방문에서 데모 5명이 다시 깔리므로, 초기화 의도를 지킨다)
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        skyTheme,
+        pollingUrl,
+        pollingIntervalSec,
+        agents: [],
+        tasks: []
+      }));
+      focusRoom(0);
       renderAllUI();
       showToast('🧹 오피스 데이터가 깨끗하게 초기화되었습니다');
     }
@@ -2359,16 +2476,16 @@
             <div class="text-2xl">🏢</div>
             <div class="text-[13px] font-bold text-[#2D241C]">나만의 AI 비서 오피스가 비어있습니다</div>
             <p class="text-[11px] text-[#7A6855] leading-relaxed">
-              직접 사용 중인 개인 AI 비서(클로드, 제미나이, GPT, 자동화 봇 등)를 등록하거나 샘플 2명으로 바로 시작해보세요.
+              직접 사용 중인 개인 AI 비서(클로드, 제미나이, GPT, 자동화 봇 등)를 등록하거나 데모 AI 5명으로 바로 시작해보세요.
             </p>
             <div class="flex items-center justify-center gap-2 pt-1">
               <button type="button" onclick="openAgentModal()"
                 class="px-3.5 py-2 rounded-xl bg-[#58B970] text-white text-[11.5px] font-bold shadow-2xs active:scale-95">
                 + 내 AI 비서 등록
               </button>
-              <button type="button" onclick="seedStarterAgents()"
+              <button type="button" onclick="seedDemoOffice()"
                 class="px-3.5 py-2 rounded-xl bg-[#F5EAD9] text-[#4A3B2C] text-[11.5px] font-bold border border-[#DEC9AE] active:scale-95">
-                ✨ 샘플 2명 채우기
+                🎬 데모 AI 5명 채우기
               </button>
             </div>
           </div>
@@ -2575,7 +2692,22 @@
 
     window.onload = function () {
       resizeCanvases();
+
+      // 처음 접속(localStorage 비어 있음)인지 먼저 확인
+      let isFirstVisit = false;
+      try {
+        isFirstVisit = !localStorage.getItem(STORAGE_KEY);
+      } catch (err) {
+        isFirstVisit = true;
+      }
+
       loadState();
+
+      // 빈 화면 대신 데모 AI 5명 + 업무 5건을 자동으로 채운다
+      let demoStarted = false;
+      if (isFirstVisit && agents.length === 0 && tasks.length === 0) {
+        demoStarted = seedDemoOffice({ silent: true });
+      }
 
       // Check URL parameter ?dataUrl=... for zero-config personal deployment
       const params = new URLSearchParams(window.location.search);
@@ -2588,7 +2720,10 @@
       document.getElementById('pollingIntervalSelect').value = String(pollingIntervalSec);
       setSkyTheme(skyTheme);
 
-      if (agents.length > 0) {
+      if (demoStarted) {
+        // 데모 첫 화면은 5명이 모두 보이도록 오피스 전체를 내려다본다
+        fitWholeOffice();
+      } else if (agents.length > 0) {
         selectedAgentId = agents[0].id;
         cameraFollowAgentId = agents[0].id;
         camera.x = agents[0].x;
@@ -2601,6 +2736,10 @@
       }
 
       renderAllUI();
+
+      if (demoStarted) {
+        showToast('🎬 데모 AI 5명이 각 공간에서 일하고 있습니다');
+      }
 
       if (pollingUrl) {
         fetchExternalData(false);
